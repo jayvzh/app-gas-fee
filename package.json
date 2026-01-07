@@ -39,6 +39,7 @@
     "@tarojs/runtime": "4.1.5",
     "@tarojs/shared": "4.1.5",
     "@tarojs/taro": "4.1.5",
+    "echarts-for-weixin": "^1.0.2",
     "immer": "^10.1.1",
     "miaoda-sc-plugin": "^1.0.51",
     "miaoda-taro-utils": "^0.0.4",

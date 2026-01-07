@@ -1,0 +1,211 @@
+// 燃气费用计算引擎
+
+import type {DailyCost, GasRecord} from '@/db/types'
+
+/**
+ * 消耗区间
+ */
+interface ConsumptionInterval {
+  startTime: Date
+  endTime: Date
+  totalCost: number // 区间总消耗费用
+  hourlyRate: number // 每小时费用
+  hours: number // 时间跨度（小时）
+}
+
+/**
+ * 计算每日燃气费用
+ * @param records 燃气记录列表（必须按时间升序排列）
+ * @returns 每日费用数组
+ */
+export function calculateDailyCosts(records: GasRecord[]): DailyCost[] {
+  // 如果记录少于2条，无法计算
+  if (records.length < 2) {
+    return []
+  }
+
+  // 构建消耗区间
+  const intervals = buildConsumptionIntervals(records)
+
+  // 按自然日切割消耗区间
+  const dailyCostMap = splitIntervalsByDay(intervals)
+
+  // 转换为数组并排序
+  const dailyCosts: DailyCost[] = []
+  for (const [date, info] of dailyCostMap.entries()) {
+    dailyCosts.push({
+      date,
+      cost: Math.round(info.cost * 100) / 100, // 保留2位小数
+      hours: Math.round(info.hours * 100) / 100,
+      isComplete: info.hours >= 24
+    })
+  }
+
+  // 按日期排序
+  dailyCosts.sort((a, b) => a.date.localeCompare(b.date))
+
+  return dailyCosts
+}
+
+/**
+ * 构建消耗区间
+ */
+function buildConsumptionIntervals(records: GasRecord[]): ConsumptionInterval[] {
+  const intervals: ConsumptionInterval[] = []
+
+  for (let i = 0; i < records.length - 1; i++) {
+    const currentRecord = records[i]
+    const nextRecord = records[i + 1]
+
+    const startTime = new Date(currentRecord.datetime)
+    const endTime = new Date(nextRecord.datetime)
+
+    // 计算时间跨度（小时）
+    const hours = (endTime.getTime() - startTime.getTime()) / (1000 * 60 * 60)
+
+    // 跳过无效区间
+    if (hours <= 0) {
+      console.warn('跳过无效区间：时间跨度 <= 0', currentRecord, nextRecord)
+      continue
+    }
+
+    // 计算区间总消耗费用
+    // 公式：总消耗 = 前一条记录的余额 - 后一条记录的余额 + 后一条记录的充值金额
+    const totalCost = currentRecord.balance - nextRecord.balance + nextRecord.top_up
+
+    // 跳过异常区间（消耗为负）
+    if (totalCost < 0) {
+      console.warn('跳过异常区间：消耗为负', currentRecord, nextRecord, totalCost)
+      continue
+    }
+
+    // 计算每小时费用
+    const hourlyRate = totalCost / hours
+
+    intervals.push({
+      startTime,
+      endTime,
+      totalCost,
+      hourlyRate,
+      hours
+    })
+  }
+
+  return intervals
+}
+
+/**
+ * 按自然日切割消耗区间
+ */
+function splitIntervalsByDay(intervals: ConsumptionInterval[]): Map<string, {cost: number; hours: number}> {
+  const dailyCostMap = new Map<string, {cost: number; hours: number}>()
+
+  for (const interval of intervals) {
+    // 获取区间的起始日期和结束日期
+    const startDate = new Date(interval.startTime)
+    const endDate = new Date(interval.endTime)
+
+    // 如果区间在同一天内
+    if (isSameDay(startDate, endDate)) {
+      const dateKey = formatDate(startDate)
+      const existing = dailyCostMap.get(dateKey) || {cost: 0, hours: 0}
+      dailyCostMap.set(dateKey, {
+        cost: existing.cost + interval.totalCost,
+        hours: existing.hours + interval.hours
+      })
+      continue
+    }
+
+    // 如果区间跨越多天，需要切割
+    let currentTime = new Date(interval.startTime)
+    const endTime = new Date(interval.endTime)
+
+    while (currentTime < endTime) {
+      // 计算当天的结束时间（当天的 23:59:59.999）
+      const dayEnd = new Date(currentTime)
+      dayEnd.setHours(23, 59, 59, 999)
+
+      // 确定当前切片的结束时间
+      const sliceEnd = dayEnd < endTime ? dayEnd : endTime
+
+      // 计算当前切片的小时数
+      const sliceHours = (sliceEnd.getTime() - currentTime.getTime()) / (1000 * 60 * 60)
+
+      // 计算当前切片的费用
+      const sliceCost = sliceHours * interval.hourlyRate
+
+      // 累加到对应日期
+      const dateKey = formatDate(currentTime)
+      const existing = dailyCostMap.get(dateKey) || {cost: 0, hours: 0}
+      dailyCostMap.set(dateKey, {
+        cost: existing.cost + sliceCost,
+        hours: existing.hours + sliceHours
+      })
+
+      // 移动到下一天的开始
+      currentTime = new Date(dayEnd)
+      currentTime.setMilliseconds(currentTime.getMilliseconds() + 1)
+      currentTime.setHours(0, 0, 0, 0)
+    }
+  }
+
+  return dailyCostMap
+}
+
+/**
+ * 判断两个日期是否为同一天
+ */
+function isSameDay(date1: Date, date2: Date): boolean {
+  return (
+    date1.getFullYear() === date2.getFullYear() &&
+    date1.getMonth() === date2.getMonth() &&
+    date1.getDate() === date2.getDate()
+  )
+}
+
+/**
+ * 格式化日期为 YYYY-MM-DD
+ */
+function formatDate(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+/**
+ * 填充日期范围内的所有日期（包括没有数据的日期）
+ */
+export function fillDateRange(dailyCosts: DailyCost[]): DailyCost[] {
+  if (dailyCosts.length === 0) {
+    return []
+  }
+
+  const result: DailyCost[] = []
+  const costMap = new Map(dailyCosts.map((dc) => [dc.date, dc]))
+
+  const startDate = new Date(dailyCosts[0].date)
+  const endDate = new Date(dailyCosts[dailyCosts.length - 1].date)
+
+  const currentDate = new Date(startDate)
+  while (currentDate <= endDate) {
+    const dateKey = formatDate(currentDate)
+    const existing = costMap.get(dateKey)
+
+    if (existing) {
+      result.push(existing)
+    } else {
+      result.push({
+        date: dateKey,
+        cost: 0,
+        hours: 0,
+        isComplete: false
+      })
+    }
+
+    // 移动到下一天
+    currentDate.setDate(currentDate.getDate() + 1)
+  }
+
+  return result
+}
