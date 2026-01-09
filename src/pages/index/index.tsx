@@ -142,13 +142,6 @@ export default function Index() {
                         <Text className="text-xs mt-1 break-keep" style={{fontSize: '9px', color: '#666'}}>
                           {dc.date.substring(5)}
                         </Text>
-
-                        {/* 多次记录标记 */}
-                        {dc.hasMultipleRecords && (
-                          <Text className="text-xs break-keep" style={{fontSize: '8px', color: '#9333ea'}}>
-                            ×{dc.recordCount}
-                          </Text>
-                        )}
                       </View>
                     )
                   })}
