@@ -36,5 +36,7 @@ export interface DailyCost {
   date: string // YYYY-MM-DD 格式
   cost: number // 当日总费用（元）
   hours: number // 当日消耗小时数
-  isComplete: boolean // 是否为完整日（>=24小时）
+  isComplete: boolean // 是否为完整日（覆盖完整24小时）
+  hasMultipleRecords: boolean // 是否有多次记录（一天内有多条原始记录）
+  recordCount: number // 该日期的原始记录数量
 }

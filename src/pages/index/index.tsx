@@ -81,7 +81,7 @@ export default function Index() {
         <View className="bg-card p-4 mb-2">
           <View className="flex items-center justify-between mb-3">
             <Text className="text-lg font-semibold text-foreground break-keep">每日燃气费用</Text>
-            <View className="flex items-center gap-3">
+            <View className="flex items-center gap-2">
               <View className="flex items-center gap-1">
                 <View className="w-3 h-3 bg-primary rounded-sm" />
                 <Text className="text-xs text-muted-foreground break-keep">完整日</Text>
@@ -89,6 +89,10 @@ export default function Index() {
               <View className="flex items-center gap-1">
                 <View className="w-3 h-3 bg-accent rounded-sm" />
                 <Text className="text-xs text-muted-foreground break-keep">非完整日</Text>
+              </View>
+              <View className="flex items-center gap-1">
+                <View className="w-3 h-3 rounded-sm" style={{backgroundColor: '#9333ea'}} />
+                <Text className="text-xs text-muted-foreground break-keep">多次</Text>
               </View>
             </View>
           </View>
@@ -105,7 +109,16 @@ export default function Index() {
                 <View className="flex items-end gap-2 px-2 py-4" style={{minWidth: `${dailyCosts.length * 50}px`}}>
                   {dailyCosts.map((dc, index) => {
                     const heightPercent = (dc.cost / maxCost) * 100
-                    const barColor = dc.isComplete ? '#0080ff' : '#ff9900'
+                    // 颜色逻辑：
+                    // 1. 有多次记录：紫色 (#9333ea)
+                    // 2. 完整日：蓝色 (#0080ff)
+                    // 3. 非完整日：橙色 (#ff9900)
+                    let barColor = '#ff9900' // 默认橙色（非完整日）
+                    if (dc.hasMultipleRecords) {
+                      barColor = '#9333ea' // 紫色（多次记录）
+                    } else if (dc.isComplete) {
+                      barColor = '#0080ff' // 蓝色（完整日）
+                    }
 
                     return (
                       <View key={index} className="flex flex-col items-center" style={{width: '40px'}}>
@@ -129,6 +142,13 @@ export default function Index() {
                         <Text className="text-xs mt-1 break-keep" style={{fontSize: '9px', color: '#666'}}>
                           {dc.date.substring(5)}
                         </Text>
+
+                        {/* 多次记录标记 */}
+                        {dc.hasMultipleRecords && (
+                          <Text className="text-xs break-keep" style={{fontSize: '8px', color: '#9333ea'}}>
+                            ×{dc.recordCount}
+                          </Text>
+                        )}
                       </View>
                     )
                   })}
@@ -137,7 +157,9 @@ export default function Index() {
 
               {/* 提示 */}
               <View className="mt-2">
-                <Text className="text-xs text-muted-foreground break-keep">左右滑动查看更多数据</Text>
+                <Text className="text-xs text-muted-foreground break-keep">
+                  左右滑动查看更多数据 · 首尾日为非完整日
+                </Text>
               </View>
             </View>
           ) : (

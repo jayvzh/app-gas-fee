@@ -24,20 +24,46 @@ export function calculateDailyCosts(records: GasRecord[]): DailyCost[] {
     return []
   }
 
+  // 统计每天的原始记录数量
+  const recordCountMap = new Map<string, number>()
+  for (const record of records) {
+    const date = formatDate(new Date(record.datetime))
+    recordCountMap.set(date, (recordCountMap.get(date) || 0) + 1)
+  }
+
   // 构建消耗区间
   const intervals = buildConsumptionIntervals(records)
 
-  // 按自然日切割消耗区间
-  const dailyCostMap = splitIntervalsByDay(intervals)
+  // 按自然日切割消耗区间，并记录每天的时间覆盖范围
+  const dailyInfo = splitIntervalsByDay(intervals)
+
+  // 获取第一条和最后一条记录的日期
+  const firstRecordDate = formatDate(new Date(records[0].datetime))
+  const lastRecordDate = formatDate(new Date(records[records.length - 1].datetime))
 
   // 转换为数组并排序
   const dailyCosts: DailyCost[] = []
-  for (const [date, info] of dailyCostMap.entries()) {
+  for (const [date, info] of dailyInfo.entries()) {
+    // 判断是否为完整日
+    // 完整日的条件：
+    // 1. 不是第一条记录的日期（首日）
+    // 2. 不是最后一条记录的日期（尾日）
+    // 3. 该日期的时间覆盖范围从 00:00 到 24:00（或接近24小时）
+    const isFirstDay = date === firstRecordDate
+    const isLastDay = date === lastRecordDate
+    const isComplete = !isFirstDay && !isLastDay && info.hours >= 23.9 // 允许一点误差
+
+    // 判断是否有多次记录
+    const recordCount = recordCountMap.get(date) || 0
+    const hasMultipleRecords = recordCount > 1
+
     dailyCosts.push({
       date,
       cost: Math.round(info.cost * 100) / 100, // 保留2位小数
       hours: Math.round(info.hours * 100) / 100,
-      isComplete: info.hours >= 24
+      isComplete,
+      hasMultipleRecords,
+      recordCount
     })
   }
 
@@ -199,7 +225,9 @@ export function fillDateRange(dailyCosts: DailyCost[]): DailyCost[] {
         date: dateKey,
         cost: 0,
         hours: 0,
-        isComplete: false
+        isComplete: false,
+        hasMultipleRecords: false,
+        recordCount: 0
       })
     }
 
