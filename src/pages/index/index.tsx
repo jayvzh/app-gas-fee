@@ -1,8 +1,6 @@
-import {Button, Canvas, ScrollView, Text, View} from '@tarojs/components'
+import {Button, ScrollView, Text, View} from '@tarojs/components'
 import Taro, {useDidShow} from '@tarojs/taro'
-// @ts-expect-error
-import * as echarts from 'echarts-for-weixin/echarts'
-import {useCallback, useEffect, useMemo, useState} from 'react'
+import {useCallback, useMemo, useState} from 'react'
 import {getAllGasRecords} from '@/db/api'
 import type {DailyCost, GasRecord} from '@/db/types'
 import {calculateDailyCosts, fillDateRange} from '@/utils/gasCalculator'
@@ -11,7 +9,6 @@ export default function Index() {
   const [records, setRecords] = useState<GasRecord[]>([])
   const [dailyCosts, setDailyCosts] = useState<DailyCost[]>([])
   const [loading, setLoading] = useState(true)
-  const [chartInstance, setChartInstance] = useState<any>(null)
 
   // 加载数据
   const loadData = useCallback(async () => {
@@ -45,105 +42,6 @@ export default function Index() {
     loadData()
   })
 
-  // 初始化图表
-  useEffect(() => {
-    if (dailyCosts.length === 0) return
-
-    const query = Taro.createSelectorQuery()
-    query
-      .select('#chart-container')
-      .fields({node: true, size: true})
-      .exec((res) => {
-        if (!res || !res[0]) return
-
-        const canvas = res[0].node
-        const ctx = canvas.getContext('2d')
-
-        const dpr = Taro.getSystemInfoSync().pixelRatio
-        canvas.width = res[0].width * dpr
-        canvas.height = res[0].height * dpr
-        ctx.scale(dpr, dpr)
-
-        const chart = echarts.init(canvas, null, {
-          width: res[0].width,
-          height: res[0].height,
-          devicePixelRatio: dpr
-        })
-
-        setChartInstance(chart)
-      })
-  }, [dailyCosts])
-
-  // 更新图表数据
-  useEffect(() => {
-    if (!chartInstance || dailyCosts.length === 0) return
-
-    const dates = dailyCosts.map((dc) => dc.date.substring(5)) // MM-DD
-    const costs = dailyCosts.map((dc) => dc.cost)
-    const colors = dailyCosts.map((dc) => (dc.isComplete ? '#0080ff' : '#ff9900'))
-
-    const option = {
-      grid: {
-        left: 50,
-        right: 20,
-        top: 40,
-        bottom: 30
-      },
-      xAxis: {
-        type: 'category',
-        data: dates,
-        axisLabel: {
-          fontSize: 10,
-          color: '#666'
-        }
-      },
-      yAxis: {
-        type: 'value',
-        name: '费用(元)',
-        min: 0,
-        max: 50,
-        axisLabel: {
-          fontSize: 10,
-          color: '#666'
-        },
-        nameTextStyle: {
-          fontSize: 11,
-          color: '#666'
-        }
-      },
-      series: [
-        {
-          type: 'bar',
-          data: costs.map((cost, index) => ({
-            value: cost,
-            itemStyle: {
-              color: colors[index]
-            }
-          })),
-          label: {
-            show: true,
-            position: 'top',
-            fontSize: 9,
-            formatter: (params) => {
-              const val = params.value as number
-              return val < 0.01 ? '0' : val.toFixed(2)
-            }
-          },
-          barWidth: '60%'
-        }
-      ],
-      dataZoom: [
-        {
-          type: 'inside',
-          start: Math.max(0, ((dailyCosts.length - 14) / dailyCosts.length) * 100),
-          end: 100
-        }
-      ]
-    }
-
-    chartInstance.setOption(option)
-  }, [chartInstance, dailyCosts])
-
   // 格式化时间显示
   const formatDateTime = useCallback((datetime: string) => {
     const date = new Date(datetime)
@@ -169,6 +67,13 @@ export default function Index() {
     return [...records].reverse()
   }, [records])
 
+  // 计算柱状图的最大值（用于归一化高度）
+  const maxCost = useMemo(() => {
+    if (dailyCosts.length === 0) return 50
+    const max = Math.max(...dailyCosts.map((dc) => dc.cost))
+    return Math.max(max, 10) // 至少10元，避免太小
+  }, [dailyCosts])
+
   return (
     <View className="min-h-screen bg-background">
       <ScrollView scrollY className="h-screen">
@@ -189,12 +94,52 @@ export default function Index() {
           </View>
 
           {dailyCosts.length > 0 ? (
-            <Canvas
-              id="chart-container"
-              type="2d"
-              canvasId="chart-container"
-              style={{width: '100%', height: '300px'}}
-            />
+            <View>
+              {/* Y轴标签 */}
+              <View className="flex items-center mb-2">
+                <Text className="text-xs text-muted-foreground break-keep">费用(元) 最高: {maxCost.toFixed(2)}</Text>
+              </View>
+
+              {/* 图表容器 */}
+              <ScrollView scrollX className="w-full">
+                <View className="flex items-end gap-2 px-2 py-4" style={{minWidth: `${dailyCosts.length * 50}px`}}>
+                  {dailyCosts.map((dc, index) => {
+                    const heightPercent = (dc.cost / maxCost) * 100
+                    const barColor = dc.isComplete ? '#0080ff' : '#ff9900'
+
+                    return (
+                      <View key={index} className="flex flex-col items-center" style={{width: '40px'}}>
+                        {/* 数值标签 */}
+                        <Text className="text-xs mb-1 break-keep" style={{color: barColor, fontSize: '10px'}}>
+                          {dc.cost < 0.01 ? '0' : dc.cost.toFixed(2)}
+                        </Text>
+
+                        {/* 柱子 */}
+                        <View
+                          className="w-full rounded-t"
+                          style={{
+                            height: `${Math.max(heightPercent * 2, 4)}px`,
+                            maxHeight: '200px',
+                            backgroundColor: barColor,
+                            minHeight: dc.cost > 0 ? '4px' : '0px'
+                          }}
+                        />
+
+                        {/* X轴标签 */}
+                        <Text className="text-xs mt-1 break-keep" style={{fontSize: '9px', color: '#666'}}>
+                          {dc.date.substring(5)}
+                        </Text>
+                      </View>
+                    )
+                  })}
+                </View>
+              </ScrollView>
+
+              {/* 提示 */}
+              <View className="mt-2">
+                <Text className="text-xs text-muted-foreground break-keep">左右滑动查看更多数据</Text>
+              </View>
+            </View>
           ) : (
             <View className="flex flex-col items-center justify-center py-16">
               <View className="i-mdi-chart-bar text-6xl text-muted-foreground mb-3" />
