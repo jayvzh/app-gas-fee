@@ -121,11 +121,78 @@ export function parseCSVToRecords(csvContent: string): AddGasRecordInput[] {
 }
 
 /**
- * 选择并读取 CSV 文件
+ * 从直接输入的文本解析记录（不需要表头）
+ * 格式：每行一条记录，格式为 datetime,balance,top_up
+ * 例如：2025-12-24 19:06,898.13,0
+ */
+export function parseDirectInputToRecords(textContent: string): AddGasRecordInput[] {
+  const lines = textContent.trim().split('\n')
+
+  if (lines.length === 0) {
+    throw new Error('输入内容为空')
+  }
+
+  const records: AddGasRecordInput[] = []
+
+  // 解析每一行
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim()
+    if (!line) continue // 跳过空行
+
+    const parts = line.split(',')
+    if (parts.length < 3) {
+      throw new Error(`第 ${i + 1} 行格式不正确，应为：日期时间,余额,充值金额`)
+    }
+
+    const datetime = parts[0].trim()
+    const balance = Number.parseFloat(parts[1].trim())
+    const topUp = Number.parseFloat(parts[2].trim())
+
+    // 验证数据
+    if (!datetime) {
+      throw new Error(`第 ${i + 1} 行：时间不能为空`)
+    }
+
+    if (Number.isNaN(balance) || balance < 0) {
+      throw new Error(`第 ${i + 1} 行：余额必须为非负数`)
+    }
+
+    if (Number.isNaN(topUp) || topUp < 0) {
+      throw new Error(`第 ${i + 1} 行：充值金额必须为非负数`)
+    }
+
+    // 转换为 ISO 格式
+    let isoDatetime = datetime
+    if (!datetime.includes('T')) {
+      isoDatetime = datetime.replace(' ', 'T')
+    }
+    if (!datetime.includes('+') && !datetime.includes('Z')) {
+      isoDatetime += ':00+08:00'
+    }
+
+    records.push({
+      datetime: isoDatetime,
+      balance,
+      top_up: topUp
+    })
+  }
+
+  if (records.length === 0) {
+    throw new Error('没有找到有效的记录')
+  }
+
+  // 按 datetime 升序排序
+  records.sort((a, b) => new Date(a.datetime).getTime() - new Date(b.datetime).getTime())
+
+  return records
+}
+
+/**
+ * 选择并读取 CSV 文件（适配微信小程序）
  */
 export async function chooseAndReadCSV(): Promise<string> {
   try {
-    // 选择文件
+    // 使用微信小程序的文件选择 API
     const res = await Taro.chooseMessageFile({
       count: 1,
       type: 'file',
@@ -139,14 +206,29 @@ export async function chooseAndReadCSV(): Promise<string> {
     const file = res.tempFiles[0]
     const filePath = file.path
 
-    // 读取文件内容
+    // 读取文件内容（使用异步方式）
     const fs = Taro.getFileSystemManager()
-    const content = fs.readFileSync(filePath, 'utf8') as string
+    const fileContent = await new Promise<string>((resolve, reject) => {
+      fs.readFile({
+        filePath,
+        encoding: 'utf8',
+        success: (readRes) => {
+          resolve(readRes.data as string)
+        },
+        fail: (error) => {
+          console.error('读取文件失败:', error)
+          reject(new Error('读取文件内容失败'))
+        }
+      })
+    })
 
-    return content
+    return fileContent
   } catch (error) {
-    console.error('读取 CSV 文件失败:', error)
-    throw new Error('读取文件失败，请重试')
+    console.error('选择或读取文件失败:', error)
+    if (error instanceof Error) {
+      throw error
+    }
+    throw new Error('选择文件失败，请重试')
   }
 }
 

@@ -1,8 +1,15 @@
-import {Button, Input, Radio, RadioGroup, Text, View} from '@tarojs/components'
+import {Button, Input, Radio, RadioGroup, Text, Textarea, View} from '@tarojs/components'
 import Taro, {useDidShow} from '@tarojs/taro'
 import {useCallback, useState} from 'react'
 import {deleteAllGasRecords, getAllGasRecords} from '@/db/api'
-import {chooseAndReadCSV, downloadCSV, exportRecordsToCSV, importRecords, parseCSVToRecords} from '@/utils/importExport'
+import {
+  chooseAndReadCSV,
+  downloadCSV,
+  exportRecordsToCSV,
+  importRecords,
+  parseCSVToRecords,
+  parseDirectInputToRecords
+} from '@/utils/importExport'
 
 export default function Settings() {
   const [maxCost, setMaxCost] = useState('50')
@@ -11,6 +18,8 @@ export default function Settings() {
   const [exporting, setExporting] = useState(false)
   const [recordCount, setRecordCount] = useState(0)
   const [isExampleData, setIsExampleData] = useState(false)
+  const [showDirectImport, setShowDirectImport] = useState(false) // 显示直接导入对话框
+  const [directImportText, setDirectImportText] = useState('') // 直接导入的文本内容
 
   // 加载设置和记录数量
   useDidShow(() => {
@@ -248,6 +257,81 @@ export default function Settings() {
     }, 1000)
   }, [])
 
+  // 打开直接导入对话框
+  const handleOpenDirectImport = useCallback(() => {
+    setDirectImportText('')
+    setShowDirectImport(true)
+  }, [])
+
+  // 关闭直接导入对话框
+  const handleCloseDirectImport = useCallback(() => {
+    setShowDirectImport(false)
+    setDirectImportText('')
+  }, [])
+
+  // 执行直接导入
+  const handleConfirmDirectImport = useCallback(async () => {
+    if (!directImportText.trim()) {
+      Taro.showToast({
+        title: '请输入数据',
+        icon: 'none',
+        duration: 2000
+      })
+      return
+    }
+
+    try {
+      // 解析输入的文本
+      const records = parseDirectInputToRecords(directImportText)
+
+      // 二次确认
+      const confirmRes = await Taro.showModal({
+        title: '确认导入',
+        content: `将导入 ${records.length} 条记录，是否继续？`,
+        confirmText: '导入',
+        cancelText: '取消'
+      })
+
+      if (confirmRes.confirm) {
+        Taro.showLoading({title: '正在导入...'})
+
+        // 执行导入
+        const result = await importRecords(records)
+
+        Taro.hideLoading()
+
+        // 关闭对话框
+        setShowDirectImport(false)
+        setDirectImportText('')
+
+        // 显示导入结果
+        if (result.failed === 0) {
+          Taro.showToast({
+            title: `成功导入 ${result.success} 条记录`,
+            icon: 'success',
+            duration: 2000
+          })
+          setTimeout(() => {
+            Taro.navigateBack()
+          }, 2000)
+        } else {
+          Taro.showModal({
+            title: '导入完成',
+            content: `成功: ${result.success} 条\n失败: ${result.failed} 条\n\n${result.errors.slice(0, 3).join('\n')}`,
+            showCancel: false
+          })
+        }
+      }
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : '解析失败'
+      Taro.showToast({
+        title: errorMsg,
+        icon: 'none',
+        duration: 2000
+      })
+    }
+  }, [directImportText])
+
   return (
     <View className="min-h-screen bg-background">
       <View className="p-4 space-y-4">
@@ -302,10 +386,17 @@ export default function Settings() {
               size="default"
               onClick={handleImport}
               disabled={importing}>
-              {importing ? '导入中...' : '导入记录 (CSV)'}
+              {importing ? '导入中...' : '导入记录 (CSV 文件)'}
             </Button>
 
-            <Text className="text-xs text-muted-foreground break-keep">💡 导出的 CSV 文件可用于备份或跨设备迁移</Text>
+            <Button
+              className="w-full bg-accent text-white py-3 rounded-lg break-keep text-base"
+              size="default"
+              onClick={handleOpenDirectImport}>
+              直接导入（粘贴文本）
+            </Button>
+
+            <Text className="text-xs text-muted-foreground break-keep">💡 支持 CSV 文件导入或直接粘贴文本数据</Text>
           </View>
         </View>
 
@@ -382,6 +473,51 @@ export default function Settings() {
           </View>
         </View>
       </View>
+
+      {/* 直接导入对话框 */}
+      {showDirectImport && (
+        <View
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+          onClick={handleCloseDirectImport}>
+          <View
+            className="bg-card rounded-xl p-5 mx-4 w-full max-w-md"
+            onClick={(e) => e.stopPropagation()}
+            style={{maxWidth: '90%'}}>
+            <Text className="text-lg font-semibold text-foreground mb-3 break-keep">直接导入数据</Text>
+
+            <Text className="text-xs text-muted-foreground mb-2 break-keep">
+              格式：每行一条记录，格式为 日期时间,余额,充值金额
+            </Text>
+            <Text className="text-xs text-muted-foreground mb-3 break-keep">示例：2025-12-24 19:06,898.13,0</Text>
+
+            <View className="bg-input rounded-lg border border-border p-3 mb-4">
+              <Textarea
+                className="w-full text-foreground"
+                style={{minHeight: '200px', padding: 0, border: 'none', background: 'transparent'}}
+                placeholder="粘贴数据，每行一条记录"
+                value={directImportText}
+                onInput={(e) => setDirectImportText(e.detail.value)}
+                maxlength={-1}
+              />
+            </View>
+
+            <View className="flex gap-2">
+              <Button
+                className="flex-1 bg-secondary text-foreground py-3 rounded-lg break-keep text-base"
+                size="default"
+                onClick={handleCloseDirectImport}>
+                取消
+              </Button>
+              <Button
+                className="flex-1 bg-primary text-white py-3 rounded-lg break-keep text-base"
+                size="default"
+                onClick={handleConfirmDirectImport}>
+                导入
+              </Button>
+            </View>
+          </View>
+        </View>
+      )}
     </View>
   )
 }

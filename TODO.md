@@ -39,6 +39,14 @@
   - [x] 添加日期时间格式示例（YYYY-MM-DD HH:mm）
   - [x] CSV 导入前自动按 datetime 升序排序
   - [x] 通过 lint 检查
+- [x] 步骤 13：增强数据导入功能（已完成）
+  - [x] 修复 CSV 文件导入以适配微信小程序（使用异步 readFile API）
+  - [x] 添加 parseDirectInputToRecords 函数支持文本解析
+  - [x] 在设置页面添加"直接导入（粘贴文本）"按钮
+  - [x] 实现直接导入对话框（支持粘贴多行文本）
+  - [x] 支持格式：每行一条记录（datetime,balance,top_up）
+  - [x] 自动按 datetime 升序排序
+  - [x] 通过 lint 检查
 
 ## 完整日判断逻辑
 - **完整日（蓝色）**：不是首尾日期，且覆盖接近24小时（≥23.9小时）
@@ -85,3 +93,20 @@
 - 显示范围仅用于筛选最终结果
 - 切换显示范围不重新计算费用
 - 所有操作避免误触和数据丢失
+
+## 数据导入功能
+### CSV 文件导入 ✅
+- 使用微信小程序 API：Taro.chooseMessageFile + FileSystemManager.readFile
+- 支持 .csv 和 .txt 文件
+- 自动按 datetime 升序排序
+- 需要表头：datetime,balance,top_up
+
+### 直接导入（粘贴文本）✅
+- 点击"直接导入（粘贴文本）"按钮打开对话框
+- 支持从剪贴板粘贴多行文本
+- 格式：每行一条记录，格式为 `datetime,balance,top_up`
+- 示例：`2025-12-24 19:06,898.13,0`
+- 不需要表头，直接粘贴数据即可
+- 支持小数点
+- 自动按 datetime 升序排序
+- 二次确认后执行导入
