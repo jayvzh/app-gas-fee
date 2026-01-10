@@ -147,93 +147,105 @@ export default function AddRecord() {
   }, [datetime, balance, topUp])
 
   return (
-    <View className="min-h-screen bg-background p-4">
-      <View className="bg-card rounded-xl p-5 shadow-card">
-        <Text className="text-xl font-semibold text-foreground mb-6 break-keep">添加燃气记录</Text>
+    <View className="min-h-screen bg-background">
+      {/* 顶部导航栏 */}
+      <View className="sticky top-0 bg-background border-b border-border z-10">
+        <View className="flex items-center px-4 py-3">
+          <View
+            className="i-mdi-arrow-left text-2xl text-foreground cursor-pointer"
+            onClick={() => Taro.navigateBack()}
+          />
+          <Text className="text-lg font-semibold text-foreground ml-3 break-keep">添加燃气记录</Text>
+        </View>
+      </View>
 
-        {/* 日期时间 */}
-        <View className="mb-5">
-          <Text className="text-sm text-foreground mb-2 block break-keep">
-            日期时间 * <Text className="text-xs text-muted-foreground">（YYYY-MM-DD HH:mm）</Text>
-          </Text>
-          <View className="bg-input rounded-lg border border-border px-3 py-2">
-            <Input
-              className="w-full text-foreground"
-              style={{padding: 0, border: 'none', background: 'transparent'}}
-              type="text"
-              placeholder="YYYY-MM-DD HH:mm"
-              value={datetime}
-              onInput={(e) => setDatetime(e.detail.value)}
-              disabled={loading}
-            />
+      {/* 表单内容 */}
+      <View className="p-4">
+        <View className="bg-card rounded-xl p-5 shadow-card">
+          {/* 日期时间 */}
+          <View className="mb-5">
+            <Text className="text-sm text-foreground mb-2 block break-keep">
+              日期时间 * <Text className="text-xs text-muted-foreground">（YYYY-MM-DD HH:mm）</Text>
+            </Text>
+            <View className="bg-input rounded-lg border border-border px-3 py-2">
+              <Input
+                className="w-full text-foreground"
+                style={{padding: 0, border: 'none', background: 'transparent'}}
+                type="text"
+                placeholder="YYYY-MM-DD HH:mm"
+                value={datetime}
+                onInput={(e) => setDatetime(e.detail.value)}
+                disabled={loading}
+              />
+            </View>
+            <Button
+              className="mt-2 w-full bg-secondary text-secondary-foreground py-2 rounded-lg break-keep text-sm"
+              size="default"
+              onClick={handleUseCurrentTime}
+              disabled={loading}>
+              使用当前时间
+            </Button>
           </View>
+
+          {/* 燃气余额 */}
+          <View className="mb-5">
+            <Text className="text-sm text-foreground mb-2 block break-keep">燃气余额（元）*</Text>
+            <View className="bg-input rounded-lg border border-border px-3 py-2">
+              <Input
+                className="w-full text-foreground"
+                style={{padding: 0, border: 'none', background: 'transparent'}}
+                type="digit"
+                placeholder="请输入燃气余额"
+                value={balance}
+                onInput={(e) => setBalance(e.detail.value)}
+                disabled={loading}
+              />
+            </View>
+          </View>
+
+          {/* 充值金额 */}
+          <View className="mb-6">
+            <Text className="text-sm text-foreground mb-2 block break-keep">充值金额（元）</Text>
+            <View className="bg-input rounded-lg border border-border px-3 py-2">
+              <Input
+                className="w-full text-foreground"
+                style={{padding: 0, border: 'none', background: 'transparent'}}
+                type="digit"
+                placeholder="如有充值请输入，默认为 0"
+                value={topUp}
+                onInput={(e) => setTopUp(e.detail.value)}
+                disabled={loading}
+              />
+            </View>
+          </View>
+
+          {/* 提交按钮 */}
           <Button
-            className="mt-2 w-full bg-secondary text-secondary-foreground py-2 rounded-lg break-keep text-sm"
+            className="w-full bg-primary text-primary-foreground py-4 rounded-xl break-keep text-base"
             size="default"
-            onClick={handleUseCurrentTime}
-            disabled={loading}>
-            使用当前时间
+            onClick={loading ? undefined : handleSubmit}>
+            {loading ? '提交中...' : '提交'}
           </Button>
         </View>
 
-        {/* 燃气余额 */}
-        <View className="mb-5">
-          <Text className="text-sm text-foreground mb-2 block break-keep">燃气余额（元）*</Text>
-          <View className="bg-input rounded-lg border border-border px-3 py-2">
-            <Input
-              className="w-full text-foreground"
-              style={{padding: 0, border: 'none', background: 'transparent'}}
-              type="digit"
-              placeholder="请输入燃气余额"
-              value={balance}
-              onInput={(e) => setBalance(e.detail.value)}
-              disabled={loading}
-            />
+        {/* 说明 */}
+        <View className="mt-4 bg-muted rounded-lg p-4">
+          <View className="flex items-start gap-2 mb-2">
+            <View className="i-mdi-information-outline text-lg text-primary mt-0.5" />
+            <Text className="text-sm text-muted-foreground break-keep flex-1">
+              日期时间格式：年-月-日 时:分，例如：2026-01-07 08:30
+            </Text>
           </View>
-        </View>
-
-        {/* 充值金额 */}
-        <View className="mb-6">
-          <Text className="text-sm text-foreground mb-2 block break-keep">充值金额（元）</Text>
-          <View className="bg-input rounded-lg border border-border px-3 py-2">
-            <Input
-              className="w-full text-foreground"
-              style={{padding: 0, border: 'none', background: 'transparent'}}
-              type="digit"
-              placeholder="如有充值请输入，默认为 0"
-              value={topUp}
-              onInput={(e) => setTopUp(e.detail.value)}
-              disabled={loading}
-            />
+          <View className="flex items-start gap-2 mb-2">
+            <View className="i-mdi-information-outline text-lg text-primary mt-0.5" />
+            <Text className="text-sm text-muted-foreground break-keep flex-1">燃气余额：当前燃气表显示的剩余金额</Text>
           </View>
-        </View>
-
-        {/* 提交按钮 */}
-        <Button
-          className="w-full bg-primary text-primary-foreground py-4 rounded-xl break-keep text-base"
-          size="default"
-          onClick={loading ? undefined : handleSubmit}>
-          {loading ? '提交中...' : '提交'}
-        </Button>
-      </View>
-
-      {/* 说明 */}
-      <View className="mt-4 bg-muted rounded-lg p-4">
-        <View className="flex items-start gap-2 mb-2">
-          <View className="i-mdi-information-outline text-lg text-primary mt-0.5" />
-          <Text className="text-sm text-muted-foreground break-keep flex-1">
-            日期时间格式：年-月-日 时:分，例如：2026-01-07 08:30
-          </Text>
-        </View>
-        <View className="flex items-start gap-2 mb-2">
-          <View className="i-mdi-information-outline text-lg text-primary mt-0.5" />
-          <Text className="text-sm text-muted-foreground break-keep flex-1">燃气余额：当前燃气表显示的剩余金额</Text>
-        </View>
-        <View className="flex items-start gap-2">
-          <View className="i-mdi-information-outline text-lg text-primary mt-0.5" />
-          <Text className="text-sm text-muted-foreground break-keep flex-1">
-            充值金额：如果在此时间点之前刚充值，请填写充值金额，否则填 0 或留空
-          </Text>
+          <View className="flex items-start gap-2">
+            <View className="i-mdi-information-outline text-lg text-primary mt-0.5" />
+            <Text className="text-sm text-muted-foreground break-keep flex-1">
+              充值金额：如果在此时间点之前刚充值，请填写充值金额，否则填 0 或留空
+            </Text>
+          </View>
         </View>
       </View>
     </View>

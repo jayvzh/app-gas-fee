@@ -334,6 +334,17 @@ export default function Settings() {
 
   return (
     <View className="min-h-screen bg-background">
+      {/* 顶部导航栏 */}
+      <View className="sticky top-0 bg-background border-b border-border z-10">
+        <View className="flex items-center px-4 py-3">
+          <View
+            className="i-mdi-arrow-left text-2xl text-foreground cursor-pointer"
+            onClick={() => Taro.navigateBack()}
+          />
+          <Text className="text-lg font-semibold text-foreground ml-3 break-keep">设置</Text>
+        </View>
+      </View>
+
       <View className="p-4 space-y-4">
         {/* 示例数据说明 */}
         {isExampleData && (

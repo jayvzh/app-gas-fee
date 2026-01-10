@@ -229,73 +229,85 @@ export default function EditRecord() {
   }
 
   return (
-    <View className="min-h-screen bg-background p-4">
-      <View className="bg-card rounded-xl p-5 shadow-card">
-        <Text className="text-xl font-semibold text-foreground mb-6 break-keep">编辑燃气记录</Text>
-
-        {/* 日期时间 */}
-        <View className="mb-5">
-          <Text className="text-sm text-foreground mb-2 block break-keep">日期时间 *</Text>
-          <View className="bg-input rounded-lg border border-border px-3 py-2">
-            <Input
-              className="w-full text-foreground"
-              style={{padding: 0, border: 'none', background: 'transparent'}}
-              type="text"
-              placeholder="YYYY-MM-DD HH:mm"
-              value={datetime}
-              onInput={(e) => setDatetime(e.detail.value)}
-              disabled={loading || deleting}
-            />
-          </View>
+    <View className="min-h-screen bg-background">
+      {/* 顶部导航栏 */}
+      <View className="sticky top-0 bg-background border-b border-border z-10">
+        <View className="flex items-center px-4 py-3">
+          <View
+            className="i-mdi-arrow-left text-2xl text-foreground cursor-pointer"
+            onClick={() => Taro.navigateBack()}
+          />
+          <Text className="text-lg font-semibold text-foreground ml-3 break-keep">编辑燃气记录</Text>
         </View>
+      </View>
 
-        {/* 燃气余额 */}
-        <View className="mb-5">
-          <Text className="text-sm text-foreground mb-2 block break-keep">燃气余额（元）*</Text>
-          <View className="bg-input rounded-lg border border-border px-3 py-2">
-            <Input
-              className="w-full text-foreground"
-              style={{padding: 0, border: 'none', background: 'transparent'}}
-              type="digit"
-              placeholder="请输入燃气余额"
-              value={balance}
-              onInput={(e) => setBalance(e.detail.value)}
-              disabled={loading || deleting}
-            />
+      {/* 表单内容 */}
+      <View className="p-4">
+        <View className="bg-card rounded-xl p-5 shadow-card">
+          {/* 日期时间 */}
+          <View className="mb-5">
+            <Text className="text-sm text-foreground mb-2 block break-keep">日期时间 *</Text>
+            <View className="bg-input rounded-lg border border-border px-3 py-2">
+              <Input
+                className="w-full text-foreground"
+                style={{padding: 0, border: 'none', background: 'transparent'}}
+                type="text"
+                placeholder="YYYY-MM-DD HH:mm"
+                value={datetime}
+                onInput={(e) => setDatetime(e.detail.value)}
+                disabled={loading || deleting}
+              />
+            </View>
           </View>
-        </View>
 
-        {/* 充值金额 */}
-        <View className="mb-6">
-          <Text className="text-sm text-foreground mb-2 block break-keep">充值金额（元）</Text>
-          <View className="bg-input rounded-lg border border-border px-3 py-2">
-            <Input
-              className="w-full text-foreground"
-              style={{padding: 0, border: 'none', background: 'transparent'}}
-              type="digit"
-              placeholder="如有充值请输入，默认为 0"
-              value={topUp}
-              onInput={(e) => setTopUp(e.detail.value)}
-              disabled={loading || deleting}
-            />
+          {/* 燃气余额 */}
+          <View className="mb-5">
+            <Text className="text-sm text-foreground mb-2 block break-keep">燃气余额（元）*</Text>
+            <View className="bg-input rounded-lg border border-border px-3 py-2">
+              <Input
+                className="w-full text-foreground"
+                style={{padding: 0, border: 'none', background: 'transparent'}}
+                type="digit"
+                placeholder="请输入燃气余额"
+                value={balance}
+                onInput={(e) => setBalance(e.detail.value)}
+                disabled={loading || deleting}
+              />
+            </View>
           </View>
-        </View>
 
-        {/* 按钮组 */}
-        <View className="space-y-3">
-          <Button
-            className="w-full bg-primary text-primary-foreground py-4 rounded-xl break-keep text-base"
-            size="default"
-            onClick={loading || deleting ? undefined : handleUpdate}>
-            {loading ? '更新中...' : '更新'}
-          </Button>
+          {/* 充值金额 */}
+          <View className="mb-6">
+            <Text className="text-sm text-foreground mb-2 block break-keep">充值金额（元）</Text>
+            <View className="bg-input rounded-lg border border-border px-3 py-2">
+              <Input
+                className="w-full text-foreground"
+                style={{padding: 0, border: 'none', background: 'transparent'}}
+                type="digit"
+                placeholder="如有充值请输入，默认为 0"
+                value={topUp}
+                onInput={(e) => setTopUp(e.detail.value)}
+                disabled={loading || deleting}
+              />
+            </View>
+          </View>
 
-          <Button
-            className="w-full bg-destructive text-destructive-foreground py-4 rounded-xl break-keep text-base"
-            size="default"
-            onClick={loading || deleting ? undefined : handleDelete}>
-            {deleting ? '删除中...' : '删除记录'}
-          </Button>
+          {/* 按钮组 */}
+          <View className="space-y-3">
+            <Button
+              className="w-full bg-primary text-primary-foreground py-4 rounded-xl break-keep text-base"
+              size="default"
+              onClick={loading || deleting ? undefined : handleUpdate}>
+              {loading ? '更新中...' : '更新'}
+            </Button>
+
+            <Button
+              className="w-full bg-destructive text-destructive-foreground py-4 rounded-xl break-keep text-base"
+              size="default"
+              onClick={loading || deleting ? undefined : handleDelete}>
+              {deleting ? '删除中...' : '删除记录'}
+            </Button>
+          </View>
         </View>
       </View>
     </View>
