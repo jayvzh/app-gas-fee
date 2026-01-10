@@ -92,7 +92,7 @@ export default function Settings() {
   }, [])
 
   // 导出记录
-  const handleExport = useCallback(async () => {
+  const _handleExport = useCallback(async () => {
     if (exporting) return
 
     setExporting(true)
@@ -125,7 +125,7 @@ export default function Settings() {
   }, [exporting])
 
   // 导入记录
-  const handleImport = useCallback(async () => {
+  const _handleImport = useCallback(async () => {
     if (importing) return
 
     setImporting(true)
@@ -379,35 +379,22 @@ export default function Settings() {
           </View>
         </View>
 
-        {/* 数据导入导出 */}
+        {/* 数据导入 */}
         <View className="bg-card rounded-lg p-4">
-          <Text className="text-lg font-semibold text-foreground mb-3 break-keep">数据导入/导出</Text>
+          <Text className="text-lg font-semibold text-foreground mb-3 break-keep">数据导入</Text>
 
           <View className="space-y-2">
             <Button
               className="w-full bg-primary text-white py-3 rounded-lg break-keep text-base"
               size="default"
-              onClick={handleExport}
-              disabled={exporting}>
-              {exporting ? '导出中...' : '导出记录 (CSV)'}
-            </Button>
-
-            <Button
-              className="w-full bg-secondary text-foreground py-3 rounded-lg break-keep text-base"
-              size="default"
-              onClick={handleImport}
-              disabled={importing}>
-              {importing ? '导入中...' : '导入记录 (CSV 文件)'}
-            </Button>
-
-            <Button
-              className="w-full bg-accent text-white py-3 rounded-lg break-keep text-base"
-              size="default"
               onClick={handleOpenDirectImport}>
               直接导入（粘贴文本）
             </Button>
 
-            <Text className="text-xs text-muted-foreground break-keep">💡 支持 CSV 文件导入或直接粘贴文本数据</Text>
+            <Text className="text-xs text-muted-foreground break-keep">
+              💡 支持粘贴多行文本数据，每行格式：日期时间,余额,充值金额
+            </Text>
+            <Text className="text-xs text-muted-foreground break-keep">⚠️ CSV 文件导入导出功能因小程序限制暂不可用</Text>
           </View>
         </View>
 
@@ -504,10 +491,11 @@ export default function Settings() {
             <View className="bg-input rounded-lg border border-border p-3 mb-4">
               <Textarea
                 className="w-full text-foreground"
-                style={{minHeight: '200px', padding: 0, border: 'none', background: 'transparent'}}
+                style={{minHeight: '300px', padding: 0, border: 'none', background: 'transparent'}}
                 placeholder="粘贴数据，每行一条记录"
                 value={directImportText}
                 onInput={(e) => setDirectImportText(e.detail.value)}
+                autoHeight
                 maxlength={-1}
               />
             </View>
