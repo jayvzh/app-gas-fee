@@ -114,6 +114,9 @@ export function parseCSVToRecords(csvContent: string): AddGasRecordInput[] {
     })
   }
 
+  // 按 datetime 升序排序
+  records.sort((a, b) => new Date(a.datetime).getTime() - new Date(b.datetime).getTime())
+
   return records
 }
 

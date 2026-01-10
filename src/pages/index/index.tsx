@@ -8,7 +8,7 @@ import {calculateDailyCosts, fillDateRange, filterByDisplayRange} from '@/utils/
 export default function Index() {
   const [records, setRecords] = useState<GasRecord[]>([])
   const [allDailyCosts, setAllDailyCosts] = useState<DailyCost[]>([]) // 存储完整的计算结果
-  const [displayRange, setDisplayRange] = useState('recent7') // 显示范围
+  const [displayRange, setDisplayRange] = useState('recent30') // 显示范围，默认近30天
   const [loading, setLoading] = useState(true)
 
   // 加载数据

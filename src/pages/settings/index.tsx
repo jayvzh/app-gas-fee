@@ -6,7 +6,7 @@ import {chooseAndReadCSV, downloadCSV, exportRecordsToCSV, importRecords, parseC
 
 export default function Settings() {
   const [maxCost, setMaxCost] = useState('50')
-  const [displayRange, setDisplayRange] = useState('recent7')
+  const [displayRange, setDisplayRange] = useState('recent30') // 默认近30天
   const [importing, setImporting] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [recordCount, setRecordCount] = useState(0)
@@ -325,11 +325,11 @@ export default function Settings() {
                   </View>
                   <View className="flex items-center gap-2 py-2">
                     <Radio value="recent7" color="#0080ff" checked={displayRange === 'recent7'} />
-                    <Text className="text-sm text-foreground break-keep">近 7 天（默认）</Text>
+                    <Text className="text-sm text-foreground break-keep">近 7 天</Text>
                   </View>
                   <View className="flex items-center gap-2 py-2">
                     <Radio value="recent30" color="#0080ff" checked={displayRange === 'recent30'} />
-                    <Text className="text-sm text-foreground break-keep">近 30 天</Text>
+                    <Text className="text-sm text-foreground break-keep">近 30 天（默认）</Text>
                   </View>
                   <View className="flex items-center gap-2 py-2">
                     <Radio value="currentMonth" color="#0080ff" checked={displayRange === 'currentMonth'} />

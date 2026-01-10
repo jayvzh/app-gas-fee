@@ -4,11 +4,6 @@ import {useCallback, useState} from 'react'
 import {addGasRecord} from '@/db/api'
 
 export default function AddRecord() {
-  const [datetime, setDatetime] = useState('')
-  const [balance, setBalance] = useState('')
-  const [topUp, setTopUp] = useState('')
-  const [loading, setLoading] = useState(false)
-
   // 获取当前时间（格式化为 YYYY-MM-DD HH:mm）
   const getCurrentDateTime = useCallback(() => {
     const now = new Date()
@@ -19,6 +14,11 @@ export default function AddRecord() {
     const minute = String(now.getMinutes()).padStart(2, '0')
     return `${year}-${month}-${day} ${hour}:${minute}`
   }, [])
+
+  const [datetime, setDatetime] = useState(getCurrentDateTime()) // 默认当前时间
+  const [balance, setBalance] = useState('')
+  const [topUp, setTopUp] = useState('')
+  const [loading, setLoading] = useState(false)
 
   // 选择日期
   const _handleDateChange = useCallback(() => {
@@ -153,7 +153,9 @@ export default function AddRecord() {
 
         {/* 日期时间 */}
         <View className="mb-5">
-          <Text className="text-sm text-foreground mb-2 block break-keep">日期时间 *</Text>
+          <Text className="text-sm text-foreground mb-2 block break-keep">
+            日期时间 * <Text className="text-xs text-muted-foreground">（YYYY-MM-DD HH:mm）</Text>
+          </Text>
           <View className="bg-input rounded-lg border border-border px-3 py-2">
             <Input
               className="w-full text-foreground"
