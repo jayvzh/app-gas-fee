@@ -237,3 +237,74 @@ export function fillDateRange(dailyCosts: DailyCost[]): DailyCost[] {
 
   return result
 }
+
+/**
+ * 根据显示范围筛选每日费用数据
+ * @param dailyCosts 完整的每日费用数据
+ * @param displayRange 显示范围类型
+ * @returns 筛选后的每日费用数据
+ */
+export function filterByDisplayRange(dailyCosts: DailyCost[], displayRange: string): DailyCost[] {
+  if (dailyCosts.length === 0) {
+    return []
+  }
+
+  // 如果是"全部"，直接返回
+  if (displayRange === 'all' || !displayRange) {
+    return dailyCosts
+  }
+
+  // 获取最后一条记录的日期作为结束日期
+  let endDate = new Date(dailyCosts[dailyCosts.length - 1].date)
+
+  let startDate: Date
+
+  if (displayRange === 'recent7') {
+    // 近7天：从结束日期向前推6天
+    startDate = new Date(endDate)
+    startDate.setDate(startDate.getDate() - 6)
+  } else if (displayRange === 'recent30') {
+    // 近30天：从结束日期向前推29天
+    startDate = new Date(endDate)
+    startDate.setDate(startDate.getDate() - 29)
+  } else if (displayRange === 'currentMonth') {
+    // 本月：从当月1日到当月最后一日
+    const now = new Date()
+    startDate = new Date(now.getFullYear(), now.getMonth(), 1)
+    // 结束日期使用当月最后一日
+    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+    const lastDayOfMonth = new Date(nextMonth.getTime() - 1)
+    endDate = lastDayOfMonth
+  } else {
+    // 默认返回全部
+    return dailyCosts
+  }
+
+  // 筛选日期范围内的数据
+  const startDateStr = formatDate(startDate)
+  const endDateStr = formatDate(endDate)
+
+  const filtered = dailyCosts.filter((dc) => {
+    return dc.date >= startDateStr && dc.date <= endDateStr
+  })
+
+  // 如果筛选后为空，但范围内应该有数据，则填充空数据
+  if (filtered.length === 0) {
+    const result: DailyCost[] = []
+    const currentDate = new Date(startDate)
+    while (currentDate <= endDate) {
+      result.push({
+        date: formatDate(currentDate),
+        cost: 0,
+        hours: 0,
+        isComplete: false,
+        hasMultipleRecords: false,
+        recordCount: 0
+      })
+      currentDate.setDate(currentDate.getDate() + 1)
+    }
+    return result
+  }
+
+  return filtered
+}

@@ -3,11 +3,12 @@ import Taro, {useDidShow} from '@tarojs/taro'
 import {useCallback, useMemo, useState} from 'react'
 import {getAllGasRecords} from '@/db/api'
 import type {DailyCost, GasRecord} from '@/db/types'
-import {calculateDailyCosts, fillDateRange} from '@/utils/gasCalculator'
+import {calculateDailyCosts, fillDateRange, filterByDisplayRange} from '@/utils/gasCalculator'
 
 export default function Index() {
   const [records, setRecords] = useState<GasRecord[]>([])
-  const [dailyCosts, setDailyCosts] = useState<DailyCost[]>([])
+  const [allDailyCosts, setAllDailyCosts] = useState<DailyCost[]>([]) // 存储完整的计算结果
+  const [displayRange, setDisplayRange] = useState('recent7') // 显示范围
   const [loading, setLoading] = useState(true)
 
   // 加载数据
@@ -17,13 +18,19 @@ export default function Index() {
       const data = await getAllGasRecords()
       setRecords(data)
 
-      // 计算每日费用
+      // 计算每日费用（完整数据）
       if (data.length >= 2) {
         const costs = calculateDailyCosts(data)
         const filledCosts = fillDateRange(costs)
-        setDailyCosts(filledCosts)
+        setAllDailyCosts(filledCosts)
       } else {
-        setDailyCosts([])
+        setAllDailyCosts([])
+      }
+
+      // 从本地存储加载显示范围设置
+      const savedDisplayRange = Taro.getStorageSync('displayRange')
+      if (savedDisplayRange) {
+        setDisplayRange(savedDisplayRange)
       }
     } catch (error) {
       console.error('加载数据失败:', error)
@@ -36,6 +43,11 @@ export default function Index() {
       setLoading(false)
     }
   }, [])
+
+  // 根据显示范围筛选数据
+  const dailyCosts = useMemo(() => {
+    return filterByDisplayRange(allDailyCosts, displayRange)
+  }, [allDailyCosts, displayRange])
 
   // 页面显示时加载数据
   useDidShow(() => {

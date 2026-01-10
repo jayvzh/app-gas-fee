@@ -1,13 +1,52 @@
-import {Button, Input, Text, View} from '@tarojs/components'
-import Taro from '@tarojs/taro'
+import {Button, Input, Radio, RadioGroup, Text, View} from '@tarojs/components'
+import Taro, {useDidShow} from '@tarojs/taro'
 import {useCallback, useState} from 'react'
 import {deleteAllGasRecords, getAllGasRecords} from '@/db/api'
 import {chooseAndReadCSV, downloadCSV, exportRecordsToCSV, importRecords, parseCSVToRecords} from '@/utils/importExport'
 
 export default function Settings() {
   const [maxCost, setMaxCost] = useState('50')
+  const [displayRange, setDisplayRange] = useState('recent7')
   const [importing, setImporting] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const [recordCount, setRecordCount] = useState(0)
+  const [isExampleData, setIsExampleData] = useState(false)
+
+  // 加载设置和记录数量
+  useDidShow(() => {
+    // 从本地存储加载设置
+    const savedMaxCost = Taro.getStorageSync('maxCost')
+    const savedDisplayRange = Taro.getStorageSync('displayRange')
+
+    if (savedMaxCost) {
+      setMaxCost(String(savedMaxCost))
+    }
+    if (savedDisplayRange) {
+      setDisplayRange(savedDisplayRange)
+    }
+
+    // 加载记录数量
+    loadRecordCount()
+  })
+
+  // 加载记录数量
+  const loadRecordCount = useCallback(async () => {
+    try {
+      const records = await getAllGasRecords()
+      setRecordCount(records.length)
+
+      // 判断是否为示例数据（记录数量为3且日期在2026-01-05到2026-01-07之间）
+      if (records.length === 3) {
+        const dates = records.map((r) => r.datetime.substring(0, 10))
+        const isExample = dates.includes('2026-01-05') && dates.includes('2026-01-06') && dates.includes('2026-01-07')
+        setIsExampleData(isExample)
+      } else {
+        setIsExampleData(false)
+      }
+    } catch (error) {
+      console.error('加载记录数量失败:', error)
+    }
+  }, [])
 
   // 清空所有记录
   const handleClearAll = useCallback(() => {
@@ -174,6 +213,7 @@ export default function Settings() {
 
     // 保存到本地存储
     Taro.setStorageSync('maxCost', value)
+    Taro.setStorageSync('displayRange', displayRange)
 
     Taro.showToast({
       title: '设置已保存',
@@ -185,16 +225,55 @@ export default function Settings() {
     setTimeout(() => {
       Taro.navigateBack()
     }, 2000)
-  }, [maxCost])
+  }, [maxCost, displayRange])
+
+  // 重新计算/刷新图表
+  const handleRefresh = useCallback(() => {
+    Taro.showToast({
+      title: '正在刷新...',
+      icon: 'loading',
+      duration: 1000
+    })
+
+    setTimeout(() => {
+      Taro.showToast({
+        title: '刷新完成',
+        icon: 'success',
+        duration: 1500
+      })
+      // 返回主页触发重新加载
+      setTimeout(() => {
+        Taro.navigateBack()
+      }, 1500)
+    }, 1000)
+  }, [])
 
   return (
     <View className="min-h-screen bg-background">
       <View className="p-4 space-y-4">
+        {/* 示例数据说明 */}
+        {isExampleData && (
+          <View className="bg-accent/10 border border-accent rounded-lg p-4">
+            <View className="flex items-start gap-2 mb-2">
+              <View className="i-mdi-information text-xl text-accent flex-shrink-0" />
+              <Text className="text-sm font-semibold text-accent break-keep">当前为示例数据</Text>
+            </View>
+            <Text className="text-xs text-muted-foreground break-keep">
+              这些数据仅用于展示应用效果。当您首次添加真实记录或清空数据后，示例数据将自动移除。
+            </Text>
+          </View>
+        )}
+
         {/* 数据管理 */}
         <View className="bg-card rounded-lg p-4">
           <Text className="text-lg font-semibold text-foreground mb-3 break-keep">数据管理</Text>
 
           <View className="space-y-2">
+            <View className="flex items-center justify-between py-2">
+              <Text className="text-sm text-foreground break-keep">当前记录数</Text>
+              <Text className="text-sm font-semibold text-primary break-keep">{recordCount} 条</Text>
+            </View>
+
             <Button
               className="w-full bg-destructive text-white py-3 rounded-lg break-keep text-base"
               size="default"
@@ -234,7 +313,36 @@ export default function Settings() {
         <View className="bg-card rounded-lg p-4">
           <Text className="text-lg font-semibold text-foreground mb-3 break-keep">参数设置</Text>
 
-          <View className="space-y-3">
+          <View className="space-y-4">
+            {/* 显示范围 */}
+            <View>
+              <Text className="text-sm text-foreground mb-2 break-keep">显示范围</Text>
+              <RadioGroup onChange={(e) => setDisplayRange(e.detail.value)}>
+                <View className="space-y-2">
+                  <View className="flex items-center gap-2 py-2">
+                    <Radio value="all" color="#0080ff" checked={displayRange === 'all'} />
+                    <Text className="text-sm text-foreground break-keep">全部</Text>
+                  </View>
+                  <View className="flex items-center gap-2 py-2">
+                    <Radio value="recent7" color="#0080ff" checked={displayRange === 'recent7'} />
+                    <Text className="text-sm text-foreground break-keep">近 7 天（默认）</Text>
+                  </View>
+                  <View className="flex items-center gap-2 py-2">
+                    <Radio value="recent30" color="#0080ff" checked={displayRange === 'recent30'} />
+                    <Text className="text-sm text-foreground break-keep">近 30 天</Text>
+                  </View>
+                  <View className="flex items-center gap-2 py-2">
+                    <Radio value="currentMonth" color="#0080ff" checked={displayRange === 'currentMonth'} />
+                    <Text className="text-sm text-foreground break-keep">本月</Text>
+                  </View>
+                </View>
+              </RadioGroup>
+              <Text className="text-xs text-muted-foreground mt-2 break-keep">
+                仅影响柱状图显示范围，不影响原始数据和计算结果
+              </Text>
+            </View>
+
+            {/* 每日费用上限 */}
             <View>
               <Text className="text-sm text-foreground mb-2 break-keep">每日费用上限（元）</Text>
               <View className="bg-input rounded border border-border px-3 py-2">
@@ -250,34 +358,27 @@ export default function Settings() {
               <Text className="text-xs text-muted-foreground mt-1 break-keep">用于控制图表 Y 轴最大值</Text>
             </View>
 
+            {/* 保存设置按钮 */}
             <Button
               className="w-full bg-primary text-white py-3 rounded-lg break-keep text-base"
               size="default"
               onClick={handleSaveSettings}>
               保存设置
             </Button>
-          </View>
-        </View>
 
-        {/* 预留功能 */}
-        <View className="bg-card rounded-lg p-4">
-          <Text className="text-lg font-semibold text-foreground mb-3 break-keep">更多设置</Text>
-
-          <View className="space-y-2">
-            <View className="flex items-center justify-between py-2">
-              <Text className="text-sm text-foreground break-keep">图表默认显示天数</Text>
-              <Text className="text-xs text-muted-foreground break-keep">即将支持</Text>
-            </View>
-
-            <View className="flex items-center justify-between py-2">
-              <Text className="text-sm text-foreground break-keep">金额显示小数位数</Text>
-              <Text className="text-xs text-muted-foreground break-keep">即将支持</Text>
-            </View>
-
-            <View className="flex items-center justify-between py-2">
-              <Text className="text-sm text-foreground break-keep">完整日颜色规则</Text>
-              <Text className="text-xs text-muted-foreground break-keep">即将支持</Text>
-            </View>
+            {/* 重新计算/刷新图表按钮 */}
+            <Button
+              className="w-full bg-secondary text-foreground py-3 rounded-lg break-keep text-base"
+              size="default"
+              onClick={handleRefresh}>
+              <View className="flex items-center justify-center gap-2">
+                <View className="i-mdi-refresh text-lg" />
+                <Text className="break-keep">重新计算 / 刷新图表</Text>
+              </View>
+            </Button>
+            <Text className="text-xs text-muted-foreground break-keep">
+              重新执行费用计算并刷新柱状图，不修改原始记录数据
+            </Text>
           </View>
         </View>
       </View>
