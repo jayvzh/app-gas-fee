@@ -57,6 +57,11 @@ export default function Index() {
     Taro.navigateTo({url: '/pages/add-record/index'})
   }, [])
 
+  // 跳转到设置页
+  const handleSettings = useCallback(() => {
+    Taro.navigateTo({url: '/pages/settings/index'})
+  }, [])
+
   // 跳转到编辑记录页
   const handleEditRecord = useCallback((id: string) => {
     Taro.navigateTo({url: `/pages/edit-record/index?id=${id}`})
@@ -211,15 +216,29 @@ export default function Index() {
 
       {/* 固定底部按钮 */}
       <View className="fixed bottom-0 left-0 right-0 p-4 bg-card border-t border-border">
-        <Button
-          className="w-full bg-primary text-primary-foreground py-4 rounded-xl break-keep text-base"
-          size="default"
-          onClick={handleAddRecord}>
-          <View className="flex items-center justify-center gap-2">
-            <View className="i-mdi-plus text-xl" />
-            <Text className="break-keep">添加记录</Text>
-          </View>
-        </Button>
+        <View className="flex items-center gap-3">
+          {/* 设置按钮 */}
+          <Button
+            className="flex-shrink-0 bg-secondary text-foreground py-4 px-6 rounded-xl break-keep text-base"
+            size="default"
+            onClick={handleSettings}>
+            <View className="flex items-center justify-center gap-2">
+              <View className="i-mdi-cog text-xl" />
+              <Text className="break-keep">设置</Text>
+            </View>
+          </Button>
+
+          {/* 添加记录按钮 */}
+          <Button
+            className="flex-1 bg-primary text-primary-foreground py-4 rounded-xl break-keep text-base"
+            size="default"
+            onClick={handleAddRecord}>
+            <View className="flex items-center justify-center gap-2">
+              <View className="i-mdi-plus text-xl" />
+              <Text className="break-keep">添加记录</Text>
+            </View>
+          </Button>
+        </View>
       </View>
     </View>
   )

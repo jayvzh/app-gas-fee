@@ -108,3 +108,15 @@ export async function deleteGasRecord(id: string): Promise<void> {
     throw new Error(`删除燃气记录失败: ${error.message}`)
   }
 }
+
+/**
+ * 清空所有记录
+ */
+export async function deleteAllGasRecords(): Promise<void> {
+  const {error} = await supabase.from('gas_records').delete().neq('id', '00000000-0000-0000-0000-000000000000')
+
+  if (error) {
+    console.error('清空所有记录失败:', error)
+    throw new Error(`清空所有记录失败: ${error.message}`)
+  }
+}
