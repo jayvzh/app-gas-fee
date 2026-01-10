@@ -14,6 +14,7 @@ import {
 export default function Settings() {
   const [maxCost, setMaxCost] = useState('50')
   const [displayRange, setDisplayRange] = useState('recent30') // 默认近30天
+  const [recordsPerPage, setRecordsPerPage] = useState('10') // 历史记录每页显示条数
   const [importing, setImporting] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [recordCount, setRecordCount] = useState(0)
@@ -26,12 +27,16 @@ export default function Settings() {
     // 从本地存储加载设置
     const savedMaxCost = Taro.getStorageSync('maxCost')
     const savedDisplayRange = Taro.getStorageSync('displayRange')
+    const savedRecordsPerPage = Taro.getStorageSync('recordsPerPage')
 
     if (savedMaxCost) {
       setMaxCost(String(savedMaxCost))
     }
     if (savedDisplayRange) {
       setDisplayRange(savedDisplayRange)
+    }
+    if (savedRecordsPerPage) {
+      setRecordsPerPage(String(savedRecordsPerPage))
     }
 
     // 加载记录数量
@@ -220,9 +225,20 @@ export default function Settings() {
       return
     }
 
+    const perPage = Number.parseInt(recordsPerPage, 10)
+    if (Number.isNaN(perPage) || perPage <= 0) {
+      Taro.showToast({
+        title: '请选择有效的每页条数',
+        icon: 'none',
+        duration: 2000
+      })
+      return
+    }
+
     // 保存到本地存储
     Taro.setStorageSync('maxCost', value)
     Taro.setStorageSync('displayRange', displayRange)
+    Taro.setStorageSync('recordsPerPage', perPage)
 
     Taro.showToast({
       title: '设置已保存',
@@ -234,7 +250,7 @@ export default function Settings() {
     setTimeout(() => {
       Taro.navigateBack()
     }, 2000)
-  }, [maxCost, displayRange])
+  }, [maxCost, displayRange, recordsPerPage])
 
   // 重新计算/刷新图表
   const handleRefresh = useCallback(() => {
@@ -445,6 +461,30 @@ export default function Settings() {
                 />
               </View>
               <Text className="text-xs text-muted-foreground mt-1 break-keep">用于控制图表 Y 轴最大值</Text>
+            </View>
+
+            {/* 历史记录每页显示条数 */}
+            <View>
+              <Text className="text-sm text-foreground mb-2 break-keep">历史记录每页显示条数</Text>
+              <RadioGroup onChange={(e) => setRecordsPerPage(e.detail.value)}>
+                <View className="space-y-2">
+                  <View className="flex items-center gap-2 py-2">
+                    <Radio value="10" color="#0080ff" checked={recordsPerPage === '10'} />
+                    <Text className="text-sm text-foreground break-keep">10 条</Text>
+                  </View>
+                  <View className="flex items-center gap-2 py-2">
+                    <Radio value="20" color="#0080ff" checked={recordsPerPage === '20'} />
+                    <Text className="text-sm text-foreground break-keep">20 条</Text>
+                  </View>
+                  <View className="flex items-center gap-2 py-2">
+                    <Radio value="30" color="#0080ff" checked={recordsPerPage === '30'} />
+                    <Text className="text-sm text-foreground break-keep">30 条</Text>
+                  </View>
+                </View>
+              </RadioGroup>
+              <Text className="text-xs text-muted-foreground mt-2 break-keep">
+                控制主页历史记录列表每页显示的记录数量
+              </Text>
             </View>
 
             {/* 保存设置按钮 */}
