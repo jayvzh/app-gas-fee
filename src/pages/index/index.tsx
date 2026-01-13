@@ -231,7 +231,16 @@ export default function Index() {
                         />
 
                         {/* X轴标签 */}
-                        <Text className="text-xs mt-1 break-keep" style={{fontSize: '9px', color: '#666'}}>
+                        <Text
+                          className="text-xs mt-1 text-center"
+                          style={{
+                            fontSize: '9px',
+                            color: '#666',
+                            width: `${barWidth}px`,
+                            wordBreak: 'break-all',
+                            lineHeight: '1.2',
+                            minHeight: '20px'
+                          }}>
                           {dc.date.substring(5)}
                         </Text>
                       </View>
