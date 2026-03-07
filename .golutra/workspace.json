@@ -1,0 +1,120 @@
+{
+  "inviteSkillSelections": {
+    "assistant": [
+      "C:\\Users\\Microsoft\\AppData\\Roaming\\com.golutra\\skills\\project-development-quality-maintainability"
+    ],
+    "member": [
+      "C:\\Users\\Microsoft\\AppData\\Roaming\\com.golutra\\skills\\project-development-quality-maintainability"
+    ],
+    "supervisor": []
+  },
+  "memberSequence": {
+    "codex-assistant-app-gas-fee": 2,
+    "codex-member-app-gas-fee": 2,
+    "shell-member-app-gas-fee": 2
+  },
+  "members": [
+    {
+      "autoStartTerminal": false,
+      "avatar": "css:orbit",
+      "id": "01J00000000000000000000000",
+      "name": "群主",
+      "role": "",
+      "roleKey": "members.roles.owner",
+      "roleType": "owner",
+      "status": "online"
+    },
+    {
+      "autoStartTerminal": true,
+      "avatar": "css:realistic-9",
+      "collaborationMode": true,
+      "id": "01KK3MNG9HBE299B158YTDC3QB",
+      "name": "暮歌",
+      "role": "",
+      "roleKey": "members.roles.aiAssistant",
+      "roleType": "assistant",
+      "sandboxed": false,
+      "skillPaths": [
+        "C:\\Users\\Microsoft\\AppData\\Roaming\\com.golutra\\skills\\project-development-quality-maintainability"
+      ],
+      "status": "online",
+      "terminalCommand": "gemini",
+      "terminalType": "gemini",
+      "unlimitedAccess": true
+    },
+    {
+      "autoStartTerminal": true,
+      "avatar": "css:realistic-5",
+      "collaborationMode": true,
+      "id": "01KK3MPTD3QJ57QKD4SRKPEH4E",
+      "name": "暮朔岸",
+      "role": "",
+      "roleKey": "members.roles.member",
+      "roleType": "member",
+      "sandboxed": false,
+      "skillPaths": [
+        "C:\\Users\\Microsoft\\AppData\\Roaming\\com.golutra\\skills\\project-development-quality-maintainability"
+      ],
+      "status": "online",
+      "terminalCommand": "claude",
+      "terminalType": "claude",
+      "unlimitedAccess": true
+    },
+    {
+      "autoStartTerminal": true,
+      "avatar": "css:realistic-6",
+      "collaborationMode": true,
+      "id": "01KK3MQRAY5MSD8Q27T4SQ4267",
+      "name": "澜陌桐",
+      "role": "",
+      "roleKey": "members.roles.member",
+      "roleType": "member",
+      "sandboxed": false,
+      "skillPaths": [
+        "C:\\Users\\Microsoft\\AppData\\Roaming\\com.golutra\\skills\\project-development-quality-maintainability"
+      ],
+      "status": "online",
+      "terminalCommand": "claude",
+      "terminalType": "claude",
+      "unlimitedAccess": true
+    },
+    {
+      "autoStartTerminal": true,
+      "avatar": "css:realistic-5",
+      "collaborationMode": true,
+      "id": "01KK3MR9NPDS2PYGYV98KP6V9S",
+      "name": "林舟禾",
+      "role": "",
+      "roleKey": "members.roles.member",
+      "roleType": "member",
+      "sandboxed": false,
+      "skillPaths": [
+        "C:\\Users\\Microsoft\\AppData\\Roaming\\com.golutra\\skills\\project-development-quality-maintainability"
+      ],
+      "status": "online",
+      "terminalCommand": "codex",
+      "terminalType": "codex",
+      "unlimitedAccess": true
+    },
+    {
+      "autoStartTerminal": true,
+      "avatar": "/avatar-presets/supervisor/supervisor-default.gif",
+      "collaborationMode": true,
+      "id": "01KK3MRR2R18R69WCKACXBN674",
+      "name": "暮松",
+      "role": "",
+      "roleKey": "members.roles.supervisor",
+      "roleType": "supervisor",
+      "sandboxed": false,
+      "status": "online",
+      "terminalCommand": "qwen",
+      "terminalType": "qwen",
+      "unlimitedAccess": true
+    }
+  ],
+  "projectId": "c75fce3db30ecddd95844575b8960043719bd724fc92539f2232ec1566ad9af5",
+  "terminal": {
+    "recentClosedTabs": []
+  },
+  "version": 1
+}
