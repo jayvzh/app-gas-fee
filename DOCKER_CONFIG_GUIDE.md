@@ -109,7 +109,7 @@ environment:
 
 1. 复制示例配置文件
 2. 替换示例密钥为真实密钥
-3. 启动服务：`docker-compose up -d`
+3. 启动服务：`docker compose up -d`
 4. 验证配置：访问 http://localhost:8080
 
 ## 故障排除

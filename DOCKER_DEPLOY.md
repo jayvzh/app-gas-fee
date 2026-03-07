@@ -48,13 +48,13 @@ chmod +x deploy.sh
 
 ```bash
 # 构建镜像
-docker-compose build
+docker compose build
 
 # 启动容器
-docker-compose up -d
+docker compose up -d
 
 # 查看容器状态
-docker-compose ps
+docker compose ps
 ```
 
 ### 3.3 访问应用
@@ -89,31 +89,31 @@ ports:
 ### 5.1 启动服务
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
 ### 5.2 停止服务
 
 ```bash
-docker-compose down
+docker compose down
 ```
 
 ### 5.3 查看日志
 
 ```bash
-docker-compose logs -f
+docker compose logs -f
 ```
 
 ### 5.4 重启服务
 
 ```bash
-docker-compose restart
+docker compose restart
 ```
 
 ### 5.5 构建镜像
 
 ```bash
-docker-compose build
+docker compose build
 ```
 
 ## 6. 注意事项
@@ -135,14 +135,14 @@ docker-compose build
 检查容器日志：
 
 ```bash
-docker-compose logs gas-fee-app
+docker compose logs gas-fee-app
 ```
 
 ### 7.2 应用访问失败
 
 1. 检查容器是否正常运行：
    ```bash
-   docker-compose ps
+   docker compose ps
    ```
 
 2. 检查端口是否正确映射：

@@ -216,12 +216,12 @@ RUN npx taro build --type h5
 
 1. **构建镜像**：
    ```bash
-   docker-compose build
+   docker compose build
    ```
 
 2. **启动服务**：
    ```bash
-   docker-compose up -d
+   docker compose up -d
    ```
 
 3. **验证前端**：
