@@ -1,0 +1,4 @@
+Flask>=3.0
+gunicorn>=21.2
+# 保证 zoneinfo 在各平台（含 Alpine / Windows）都能找到时区数据库
+tzdata>=2024.1

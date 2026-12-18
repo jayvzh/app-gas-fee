@@ -42,4 +42,13 @@ output/
 history/*.json
 .vite_cache
 
+# 本地运行产生的数据与数据库
+data/
+*.db
+*.db-wal
+*.db-shm
+.pytest_cache/
+__pycache__/
+*.pyc
+
 references/

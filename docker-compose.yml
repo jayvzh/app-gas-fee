@@ -1,0 +1,29 @@
+services:
+  gas-fee:
+    # 默认拉取 Docker Hub 镜像；本地改了 Dockerfile 想自己构建时用 `docker compose build`
+    image: ${GAS_FEE_IMAGE:-jayvzh/gas-fee:latest}
+    build: .
+    pull_policy: ${GAS_FEE_PULL_POLICY:-missing}
+    container_name: gas-fee
+    ports:
+      - "8899:8899"   # Web 界面
+    volumes:
+      - ./data:/app/data   # SQLite 数据库（持久化）
+      - ./logs:/app/logs   # 应用日志（持久化）
+    environment:
+      - TZ=Asia/Shanghai
+      # 设置 AUTH_TOKEN 后启用访问口令（默认完全免登录）
+      # - AUTH_TOKEN=your-secret-token
+    restart: unless-stopped
+    # 限制容器 stdout 日志大小（docker 默认不限制，会一直增长直到占满磁盘）
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8899/api/health')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
