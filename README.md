@@ -1,176 +1,51 @@
 # 燃气费用统计
 
-自托管的家庭燃气费用统计工具。录入燃气表余额与充值金额，自动按自然日切分并精确分摊每日消耗。
+自托管的家庭燃气费用统计工具。录入燃气表余额与充值金额，自动按自然日切分并精确分摊每日消耗，通过 Web 界面查看图表、管理记录与导入导出数据。
 
-- **后端**：Python 3.11 + Flask（gunicorn）
-- **数据库**：SQLite 单文件（`data/app.db`），WAL 模式
+- **后端**：Python 3.11 + Flask + gunicorn
+- **数据库**：SQLite 单文件，WAL 模式，无外部数据库
 - **前端**：原生 HTML / CSS / JavaScript，无框架、无构建步骤、无 CDN 依赖
-- **部署**：单个 Docker 容器，`docker compose up -d` 即可
-
-本项目复刻自秒哒在线生成的微信小程序 `app-gas-fee-miaoda`，保留其核心算法与交互语义，
-并把「小程序 + Supabase」改造为「Web + SQLite 单文件」，从而：
-
-| 秒哒小程序版 | 本项目 |
-|---|---|
-| Taro + React + Tailwind + Supabase(PG) 全家桶 | Flask + SQLite 单文件，镜像约 57MB，无外部数据库 |
-| 全量记录下发到客户端计算 | 服务端计算，响应按点数上限自动降采样 |
-| CSV 文件导入导出因小程序限制不可用 | 浏览器原生下载 + 文件/粘贴导入，带冲突策略 |
-| 设置存在本地 Storage，多设备不一致 | 设置入库，多设备一致 |
-| 示例数据靠日期硬编码嗅探识别 | config 标记位识别 |
-| anon key 公开读写 | 可选访问口令（设环境变量即开启，默认免登录） |
+- **部署**：单个 Docker 容器，镜像约 57MB（amd64 / arm64）
 
 ---
 
 ## 快速开始
 
-### Docker Compose（推荐）
+### 部署（Docker Compose）
 
-```bash
-git clone https://github.com/<you>/app-gas-fee.git
-cd app-gas-fee
-docker compose up -d
-```
-
-访问 <http://localhost:8899>
-
-首次启动会自动创建数据库并写入 12 条示例数据，用于直观查看图表效果。
-添加第一条真实记录时，示例数据会自动移除。
-
-> `docker-compose.yml` 默认拉取 Docker Hub 上的 `jayvzh/gas-fee:latest`。
-> 想用本地源码构建，改用 `docker compose build && docker compose up -d`。
-
-### 本地运行
-
-```bash
-pip install -r requirements.txt
-python app.py          # http://localhost:8899
-```
-
-### 启用访问口令
-
-默认完全免登录。暴露到公网时建议在 `docker-compose.yml` 中开启：
+新建目录，把下面内容存成 `docker-compose.yml`：
 
 ```yaml
+services:
+  gas-fee:
+    image: jayvzh/gas-fee:latest
+    container_name: gas-fee
+    restart: unless-stopped
+
+    ports:
+      - "8899:8899"          # 端口被占用就改成 "9000:8899"
+
+    volumes:
+      - ./data:/app/data     # SQLite 数据库，备份直接复制这个目录
+      - ./logs:/app/logs
+
     environment:
       - TZ=Asia/Shanghai
-      - AUTH_TOKEN=your-secret-token
+      # - AUTH_TOKEN=your-secret-token   # 取消注释即开启访问口令
+
+    logging:
+      driver: json-file
+      options: {max-size: "50m", max-file: "3"}
 ```
 
-开启后前端会弹出口令输入框，凭据存于浏览器 localStorage，所有 `/api/*` 请求携带 `X-Token` 头。
-`/api/health` 与 `/api/auth-status` 始终免鉴权（供 Docker 健康检查使用）。
-
----
-
-## 打包与发布到 Docker Hub
-
-镜像名 `jayvzh/gas-fee`（Docker Hub 仓库名必须全小写）。
-
-### 1. 登录
-
 ```bash
-docker login -u jayvzh
-# 密码处粘贴 Docker Hub 的 Access Token（Settings → Personal access tokens），不是账号密码
-```
-
-### 2. 构建并推送
-
-镜像采用三阶段构建：`builder` 只装业务依赖、`runtime` 裁剪掉用不到的 pip / 测试集 / IDLE / Tk，
-最终镜像以 `alpine:3.25` 为底座只拷贝裁剪后的 Python 3.11 运行时（57MB，原单阶段方案为 110MB）。
-注意镜像体积是各层累加的，删文件不会减小体积——必须「先删后拷」。
-
-最简单，只推当前架构（amd64）：
-
-```bash
-docker build -t jayvzh/gas-fee:latest .
-docker push jayvzh/gas-fee:latest
-```
-
-同时打版本标签（推荐，便于回滚）：
-
-```bash
-docker build -t jayvzh/gas-fee:latest -t jayvzh/gas-fee:v1.0.0 .
-docker push jayvzh/gas-fee:latest
-docker push jayvzh/gas-fee:v1.0.0
-```
-
-多架构（amd64 + arm64，NAS / 树莓派 / ARM 服务器可直接拉取）：
-
-```bash
-docker buildx create --use        # 首次执行，初始化 buildx
-docker buildx build --platform linux/amd64,linux/arm64 \
-  -t jayvzh/gas-fee:latest \
-  -t jayvzh/gas-fee:v1.0.0 \
-  --push .
-```
-
-#### 构建时走代理 / 国内镜像源
-
-Docker 客户端在 `~/.docker/config.json` 里配置了 `proxies.default` 时，代理会被注入到构建容器里。
-如果代理对 `cdn.alpinelinux.org` 或 `pypi.org` 的 HTTPS 握手做了拦截，`apk` 会报
-`TLS: unspecified error`，进而出现 `su-exec (no such package)` 之类的误导性错误。
-
-三种处理方式，任选其一：
-
-```bash
-# 方式一：让这两个域名直连（推荐，改一次长期生效）
-# 编辑 ~/.docker/config.json，把以下域名追加到 proxies.default.noProxy
-# cdn.alpinelinux.org,pypi.org,files.pythonhosted.org
-
-# 方式二：换用国内镜像源
-docker build \
-  --build-arg APK_REPO=https://mirrors.aliyun.com/alpine \
-  --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
-  -t jayvzh/gas-fee:latest .
-
-# 方式三：本次构建完全绕过代理
-docker build --build-arg http_proxy= --build-arg https_proxy= \
-  -t jayvzh/gas-fee:latest .
-```
-
-### 3. 拉取部署
-
-**Docker Compose（推荐）**——把仓库里的 `docker-compose.yml` 放到任意空目录即可：
-
-```bash
-mkdir -p gas-fee && cd gas-fee
-curl -O https://raw.githubusercontent.com/<you>/app-gas-fee/main/docker-compose.yml
-
-docker compose pull
 docker compose up -d
-docker compose logs -f
 ```
 
-**docker run**：
+访问 `http://<服务器IP>:8899`。镜像自带健康检查，容器就绪后状态显示 `(healthy)`。
 
-```bash
-docker run -d --name gas-fee \
-  --restart unless-stopped \
-  -p 8899:8899 \
-  -v ./data:/app/data \
-  -v ./logs:/app/logs \
-  -e TZ=Asia/Shanghai \
-  -e AUTH_TOKEN=your-secret-token \
-  --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 \
-  jayvzh/gas-fee:latest
-```
-
-### 4. 运维
-
-```bash
-docker compose ps                          # 状态与健康检查
-docker compose logs -f gas-fee             # 实时日志
-docker compose restart                     # 重启
-docker compose down                       # 停止（数据在 ./data，不会丢）
-docker compose pull && docker compose up -d   # 升级到最新版
-```
-
-### 注意事项
-
-- `AUTH_TOKEN` 一旦设置，访问界面需要输入该口令；不设置则完全免登录
-- `./data` 是 SQLite 数据库所在目录，备份直接复制整个目录即可
-- 镜像内以非 root 用户 `app` 运行，entrypoint 会自动修正挂载目录属主，无需额外 chmod
-- `docker-compose.yml` 中的镜像名可用环境变量覆盖：`GAS_FEE_IMAGE=你的镜像:标签 docker compose up -d`
-- `pull_policy` 默认 `missing`（本地没有镜像才拉取）；想强制拉最新版用 `GAS_FEE_PULL_POLICY=always`
+首次启动会写入 12 条示例数据，添加第一条真实记录时自动移除。
+改端口 / 口令 / 数据目录直接编辑上面的 compose 文件；升级镜像用 `docker compose pull && docker compose up -d`。
 
 ---
 
@@ -187,49 +62,33 @@ docker compose pull && docker compose up -d   # 升级到最新版
 
 ---
 
-## 计算原理
+## 数据与配置
 
-相邻两条记录构成一个「消耗区间」：
+### 备份与恢复
 
-```
-区间总消耗 C = 前一条.余额 - 后一条.余额 + 后一条.充值金额
-每小时费用 H = C / 区间小时数
-```
+数据库就是一个文件，直接复制即可：
 
-每个区间按自然日（00:00 - 24:00）切片，切片费用 = 切片小时数 × H，同一天的多个切片累加。
-
-- 区间跨度 ≤ 0 或总消耗 < 0 的记录对会被丢弃（异常数据），并在首页横幅提示异常区间数量与明细
-- 首日、末日永远视为「非完整日」；中间覆盖满 24 小时的日期为「完整日」
-- 少于 2 条记录时不进行计算
-
-时区以 `APP_TZ`（默认 `Asia/Shanghai`）为准，自然日切分使用本地时间。
-
----
-
-## 数据库设计与防膨胀策略
-
-### 数据表
-
-```sql
-gas_records(id, ts, dt, balance, top_up, created_at)   -- 唯一业务表
-config(key, value)                                     -- 参数 + 示例数据标记
-monthly_cost(month, cost, days, records, updated_at)   -- 月度汇总，永不超过 12 行/年
+```bash
+cp data/app.db data/app.db.bak                  # 备份
+cp data/app.db.bak data/app.db && docker compose restart   # 恢复
 ```
 
-日粒度费用**不做物化缓存**，每次按需实时计算：数据量极小（一条记录约 60 字节），
-换来的是「编辑 / 导入后结果必然一致」，也避免了一张额外的增长表。
+也可以用界面里的导出功能：设置 → 导出 CSV / 导出 JSON 备份，导入时选「覆盖已有」。
 
-### 五层防护
+### 环境变量
 
-| 层 | 措施 |
-|---|---|
-| 文件层 | 建库即开 `auto_vacuum=INCREMENTAL`；WAL + `synchronous=NORMAL` + `busy_timeout=5000`；每日维护执行 `wal_checkpoint(TRUNCATE)` → `incremental_vacuum` → 每月一次 `VACUUM` |
-| 响应层 | 图表点数上限 400，超出自动按周（≤7.7 年）/ 月聚合，响应体恒定；列表 `limit` ≤ 500；导入行数 ≤ 10000；请求体 ≤ 4MB |
-| 日志层 | 应用日志轮转（单文件 5MB × 3 = 20MB 硬上限）；werkzeug 访问日志降级；compose 中 `json-file` 限制为 10MB × 3 |
-| 保留层 | 原始记录默认**永久保留**（燃气数据稀疏，约 12 条/年，几十年也只占几百 KB）；可配置保留天数，开启后每日清理并回收空间 |
-| 导入层 | 行数与请求体上限、时间戳合法性校验、时间点唯一约束、冲突按策略处理 |
-
-数据库体积可通过 `/api/health` 的 `db_size` 字段随时观测。
+| 变量 | 默认值 | 说明 |
+|---|---|---|
+| `PORT` | `8899` | 监听端口 |
+| `TZ` | `Asia/Shanghai` | 容器时区 |
+| `APP_TZ` | `Asia/Shanghai` | 自然日切分使用的时区 |
+| `AUTH_TOKEN` | 空 | 设置后启用访问口令 |
+| `DATA_DIR` | `./data` | 数据库目录 |
+| `DB_PATH` | `./data/app.db` | 数据库文件路径 |
+| `LOG_DIR` | `./logs` | 日志目录 |
+| `LOG_LEVEL` | `INFO` | 日志级别 |
+| `MAX_CHART_POINTS` | `400` | 图表最大点数，超出自动聚合 |
+| `MAX_IMPORT_ROWS` | `10000` | 单次导入行数上限 |
 
 ---
 
@@ -259,36 +118,37 @@ monthly_cost(month, cost, days, records, updated_at)   -- 月度汇总，永不�
 
 ---
 
-## 环境变量
+## 实现说明
 
-| 变量 | 默认值 | 说明 |
-|---|---|---|
-| `PORT` | `8899` | 监听端口 |
-| `TZ` | `Asia/Shanghai` | 容器时区 |
-| `APP_TZ` | `Asia/Shanghai` | 自然日切分使用的时区 |
-| `AUTH_TOKEN` | 空 | 设置后启用访问口令 |
-| `DATA_DIR` | `./data` | 数据库目录 |
-| `DB_PATH` | `./data/app.db` | 数据库文件路径 |
-| `LOG_DIR` | `./logs` | 日志目录 |
-| `LOG_LEVEL` | `INFO` | 日志级别 |
-| `MAX_CHART_POINTS` | `400` | 图表最大点数，超出自动聚合 |
-| `MAX_IMPORT_ROWS` | `10000` | 单次导入行数上限 |
+### 计算原理
 
----
+相邻两条记录构成一个「消耗区间」：
 
-## 数据备份与恢复
-
-数据库就是一个文件，直接复制即可：
-
-```bash
-# 备份
-cp data/app.db data/app.db.bak
-
-# 恢复
-cp data/app.db.bak data/app.db && docker compose restart
+```
+区间总消耗 C = 前一条.余额 - 后一条.余额 + 后一条.充值金额
+每小时费用 H = C / 区间小时数
 ```
 
-也可以用应用自带的导出功能：设置 → 导出 CSV / 导出 JSON 备份，导入时选「覆盖已有」。
+每个区间按自然日（00:00 - 24:00）切片，切片费用 = 切片小时数 × H，同一天的多个切片累加。
+
+- 区间跨度 ≤ 0 或总消耗 < 0 的记录对会被丢弃（异常数据），并在首页横幅提示异常区间数量与明细
+- 首日、末日永远视为「非完整日」；中间覆盖满 24 小时的日期为「完整日」
+- 少于 2 条记录时不进行计算
+
+时区以 `APP_TZ`（默认 `Asia/Shanghai`）为准，自然日切分使用本地时间。
+
+### 数据库设计
+
+```sql
+gas_records(id, ts, dt, balance, top_up, created_at)   -- 唯一业务表
+config(key, value)                                     -- 参数 + 示例数据标记
+monthly_cost(month, cost, days, records, updated_at)   -- 月度汇总，永不超过 12 行/年
+```
+
+日粒度费用不做物化缓存，每次按需实时计算：编辑 / 导入后结果必然一致，也省掉一张增长表。
+体积控制：建库即开 `auto_vacuum`，WAL + `synchronous=NORMAL`，每日维护做 checkpoint 与增量回收，每月一次 `VACUUM`；
+响应层限制图表最多 400 点（超出按周 / 月聚合）、列表 `limit` ≤ 500、导入 ≤ 10000 行。
+原始记录默认永久保留（燃气数据稀疏，约 12 条/年，几十年也只有几百 KB），也可配置保留天数定期清理。
 
 ---
 
@@ -305,7 +165,7 @@ app-gas-fee/
 │  └─ style.css
 ├─ tests/test_calculator.py
 ├─ data/                   # SQLite（挂载持久化）
-├─ logs/                   # 日志（挂载持久化）
+├─ logs/                   # 挂载持久化
 ├─ Dockerfile
 ├─ docker-compose.yml
 ├─ docker-entrypoint.sh
@@ -314,10 +174,18 @@ app-gas-fee/
 
 ## 开发与测试
 
+本地运行：
+
+```bash
+pip install -r requirements.txt
+python app.py          # http://localhost:8899
+```
+
+测试：
+
 ```bash
 pip install pytest
 python -m pytest tests/ -v
 ```
 
-计算引擎为纯函数实现，测试覆盖了秒哒版 README 中的示例场景、跨月切分、
-异常区间丢弃、完整日判定、周/月聚合与统计摘要。
+计算引擎为纯函数实现，测试覆盖跨月切分、异常区间丢弃、完整日判定、周 / 月聚合与统计摘要。
