@@ -12,7 +12,7 @@
 
 | 秒哒小程序版 | 本项目 |
 |---|---|
-| Taro + React + Tailwind + Supabase(PG) 全家桶 | Flask + SQLite 单文件，镜像约 60MB，无外部数据库 |
+| Taro + React + Tailwind + Supabase(PG) 全家桶 | Flask + SQLite 单文件，镜像约 57MB，无外部数据库 |
 | 全量记录下发到客户端计算 | 服务端计算，响应按点数上限自动降采样 |
 | CSV 文件导入导出因小程序限制不可用 | 浏览器原生下载 + 文件/粘贴导入，带冲突策略 |
 | 设置存在本地 Storage，多设备不一致 | 设置入库，多设备一致 |
@@ -74,6 +74,10 @@ docker login -u jayvzh
 
 ### 2. 构建并推送
 
+镜像采用三阶段构建：`builder` 只装业务依赖、`runtime` 裁剪掉用不到的 pip / 测试集 / IDLE / Tk，
+最终镜像以 `alpine:3.25` 为底座只拷贝裁剪后的 Python 3.11 运行时（57MB，原单阶段方案为 110MB）。
+注意镜像体积是各层累加的，删文件不会减小体积——必须「先删后拷」。
+
 最简单，只推当前架构（amd64）：
 
 ```bash
@@ -97,6 +101,30 @@ docker buildx build --platform linux/amd64,linux/arm64 \
   -t jayvzh/gas-fee:latest \
   -t jayvzh/gas-fee:v1.0.0 \
   --push .
+```
+
+#### 构建时走代理 / 国内镜像源
+
+Docker 客户端在 `~/.docker/config.json` 里配置了 `proxies.default` 时，代理会被注入到构建容器里。
+如果代理对 `cdn.alpinelinux.org` 或 `pypi.org` 的 HTTPS 握手做了拦截，`apk` 会报
+`TLS: unspecified error`，进而出现 `su-exec (no such package)` 之类的误导性错误。
+
+三种处理方式，任选其一：
+
+```bash
+# 方式一：让这两个域名直连（推荐，改一次长期生效）
+# 编辑 ~/.docker/config.json，把以下域名追加到 proxies.default.noProxy
+# cdn.alpinelinux.org,pypi.org,files.pythonhosted.org
+
+# 方式二：换用国内镜像源
+docker build \
+  --build-arg APK_REPO=https://mirrors.aliyun.com/alpine \
+  --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
+  -t jayvzh/gas-fee:latest .
+
+# 方式三：本次构建完全绕过代理
+docker build --build-arg http_proxy= --build-arg https_proxy= \
+  -t jayvzh/gas-fee:latest .
 ```
 
 ### 3. 拉取部署
