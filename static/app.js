@@ -602,7 +602,7 @@
       '若设置保留期，超期记录会在每日维护时清理，届时跨天分摊会出现断层。</p></div>' +
       '<div class="action-list">' +
       '<button class="btn btn-ghost btn-sm" type="button" id="s-export-csv">导出 CSV</button>' +
-      '<button class="btn btn-ghost btn-sm" type="button" id="s-export-json">导出 JSON 备份</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="s-copy-text">导出文本并复制</button>' +
       '<button class="btn btn-ghost btn-sm" type="button" id="s-import">导入数据</button>' +
       '<button class="btn btn-ghost btn-sm" type="button" id="s-purge">清理指定日期之前的记录</button>' +
       (state.totalRecords === 0
@@ -623,9 +623,7 @@
     $('s-export-csv').addEventListener('click', function () {
       download('/api/export.csv', exportName('csv')).catch(function (e) { toast(e.message); });
     });
-    $('s-export-json').addEventListener('click', function () {
-      download('/api/export.json', exportName('json')).catch(function (e) { toast(e.message); });
-    });
+    $('s-copy-text').addEventListener('click', copyExportText);
     $('s-import').addEventListener('click', openImport);
     $('s-purge').addEventListener('click', openPurge);
     $('s-clear').addEventListener('click', clearAll);
@@ -642,6 +640,93 @@
     var now = new Date();
     return 'gas_records_' + now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' +
       pad(now.getDate()) + '.' + ext;
+  }
+
+  // 浏览器剪贴板没有统一容量上限，保守限制 1 MiB，超出时改用 CSV。
+  var COPY_TEXT_MAX_BYTES = 1024 * 1024;
+
+  function copyExportText() {
+    if (state.totalRecords === 0) {
+      toast('暂无记录可复制');
+      return;
+    }
+    fetch('/api/export.csv', { headers: headers() }).then(function (res) {
+      if (res.status === 401) { handleUnauthorized(); throw new Error('口令无效'); }
+      if (!res.ok) { throw new Error('导出失败'); }
+      return res.text();
+    }).then(function (text) {
+      text = text.replace(/^\uFEFF/, '');
+      if (new Blob([text]).size > COPY_TEXT_MAX_BYTES) {
+        toast('导出文本超过 1 MiB，无法复制，请使用导出 CSV', 3600);
+        return;
+      }
+      return copyText(text).then(function () {
+        toast('已复制 ' + state.totalRecords + ' 条记录，可直接粘贴到导入框', 3200);
+      }).catch(function () {
+        openCopyFallback(text);
+      });
+    }).catch(function (error) {
+      toast(error.message || '导出失败');
+    });
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () {
+        return copyTextBySelection(text);
+      });
+    }
+    // 局域网 HTTP 下 Clipboard API 可能不可用，execCommand 仍可作为兜底。
+    return copyTextBySelection(text);
+  }
+
+  function copyTextBySelection(text) {
+    return new Promise(function (resolve, reject) {
+      var area = document.createElement('textarea');
+      var copied = false;
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.left = '-9999px';
+      area.style.top = '0';
+      document.body.appendChild(area);
+      try {
+        area.focus();
+        area.select();
+        area.setSelectionRange(0, text.length);
+        copied = document.execCommand('copy');
+      } catch (e) {
+        copied = false;
+      }
+      document.body.removeChild(area);
+      if (copied) { resolve(); } else { reject(new Error('复制失败')); }
+    });
+  }
+
+  function openCopyFallback(text) {
+    var body =
+      '<div class="field"><label for="cf-text">自动复制失败，请手动复制</label>' +
+      '<textarea id="cf-text" readonly>' + escapeHtml(text) + '</textarea>' +
+      '<p class="hint">可手动全选后复制；手机端可长按文本选择“复制”。</p></div>';
+    var foot = '<button class="btn btn-ghost" type="button" id="cf-close">关闭</button>' +
+      '<button class="btn btn-primary" type="button" id="cf-copy">复制全部</button>';
+    openModal('复制导出文本', body, foot);
+
+    var area = $('cf-text');
+    area.focus();
+    area.select();
+
+    $('cf-close').addEventListener('click', closeModal);
+    $('cf-copy').addEventListener('click', function () {
+      copyText(text).then(function () {
+        closeModal();
+        toast('文本已复制，可直接粘贴到导入框');
+      }).catch(function () {
+        area.focus();
+        area.select();
+        toast('请手动全选并复制');
+      });
+    });
   }
 
   function saveSettings() {

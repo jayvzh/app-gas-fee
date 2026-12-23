@@ -55,7 +55,7 @@ docker compose up -d
 - **柱状图**：SVG 自绘，蓝=完整日、橙=非完整日、紫=一天多次记录；Y 轴自动贴合数据峰值，点击柱子查看当日区间切片
 - **范围切换**：近 7 / 30 / 90 天、本月、全部；数据点过多时自动按周或月聚合
 - **记录管理**：新增、编辑、删除（二次确认），列表分页，展示每条记录距上一条的区间时长与消耗
-- **数据管理**：导出 CSV（带 BOM，Excel 兼容）/ 导出 JSON 备份 / 导入（文件或粘贴，冲突可选跳过或覆盖）/ 清空全部 / 清理指定日期之前的记录
+- **数据管理**：导出 CSV（带 BOM，Excel 兼容）/ 复制导入文本 / 导入（文件或粘贴，冲突可选跳过或覆盖）/ 清空全部 / 清理指定日期之前的记录
 - **异常提示**：负消耗或时间跨度异常的区间不会静默丢弃，首页横幅提示数量并可查看明细
 - **月度汇总**：按自然月汇总的消耗趋势
 - **参数设置**：Y 轴默认上限、默认显示范围、每页条数（默认 5 条）、数据保留天数
@@ -73,7 +73,7 @@ cp data/app.db data/app.db.bak                  # 备份
 cp data/app.db.bak data/app.db && docker compose restart   # 恢复
 ```
 
-也可以用界面里的导出功能：设置 → 导出 CSV / 导出 JSON 备份，导入时选「覆盖已有」。
+也可以用界面里的导出功能：设置 → 导出 CSV / 复制导入文本，导入时选「覆盖已有」。
 
 ### 环境变量
 
@@ -109,7 +109,7 @@ cp data/app.db.bak data/app.db && docker compose restart   # 恢复
 | POST | `/api/records/clear` | 清空全部记录 |
 | POST | `/api/records/purge` | 清理指定日期之前的记录，`{"before": "YYYY-MM-DD"}` |
 | POST | `/api/records/sample` | 载入示例数据（仅空库可用） |
-| GET | `/api/export.csv` / `/api/export.json` | 导出 |
+| GET | `/api/export.csv` | 导出 CSV（复制导入文本也使用此接口） |
 | POST | `/api/import` | 导入，`{"csv": "...", "conflict": "skip\|overwrite"}` |
 | GET/PUT | `/api/config` | 读取 / 修改参数 |
 

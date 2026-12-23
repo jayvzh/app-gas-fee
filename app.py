@@ -12,7 +12,6 @@ from __future__ import annotations
 import csv
 import hmac
 import io
-import json
 import logging
 import os
 import re
@@ -498,31 +497,6 @@ def api_export_csv():
     return app.response_class(
         payload,
         mimetype="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
-
-
-@app.get("/api/export.json")
-def api_export_json():
-    conn = get_db()
-    rows = conn.execute("SELECT * FROM gas_records ORDER BY ts ASC").fetchall()
-    payload = {
-        "version": APP_VERSION,
-        "exported_at": format_dt(local_now()),
-        "timezone": db.APP_TZ_NAME,
-        "records": [
-            {
-                "datetime": row["dt"],
-                "balance": round(float(row["balance"]), 2),
-                "top_up": round(float(row["top_up"]), 2),
-            }
-            for row in rows
-        ],
-    }
-    filename = f"gas_records_{local_now().strftime('%Y-%m-%d')}.json"
-    return app.response_class(
-        json.dumps(payload, ensure_ascii=False, indent=2),
-        mimetype="application/json; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
