@@ -1,4 +1,4 @@
-# 燃气费用统计
+# 燃气费统计
 
 自托管的家庭燃气费用统计工具。录入燃气表余额与充值金额，自动按自然日切分并精确分摊每日消耗，通过 Web 界面查看图表、管理记录与导入导出数据。
 
@@ -7,7 +7,7 @@
 - **前端**：原生 HTML / CSS / JavaScript，无框架、无构建步骤、无 CDN 依赖
 - **部署**：单个 Docker 容器，镜像约 57MB（amd64 / arm64）
 
----
+***
 
 ## 快速开始
 
@@ -47,7 +47,7 @@ docker compose up -d
 首次启动会写入 12 条示例数据，添加第一条真实记录时自动移除。
 改端口 / 口令 / 数据目录直接编辑上面的 compose 文件；升级镜像用 `docker compose pull && docker compose up -d`。
 
----
+***
 
 ## 功能
 
@@ -60,7 +60,7 @@ docker compose up -d
 - **月度汇总**：按自然月汇总的消耗趋势
 - **参数设置**：Y 轴默认上限、默认显示范围、每页条数（默认 5 条）、数据保留天数
 
----
+***
 
 ## 数据与配置
 
@@ -77,46 +77,46 @@ cp data/app.db.bak data/app.db && docker compose restart   # 恢复
 
 ### 环境变量
 
-| 变量 | 默认值 | 说明 |
-|---|---|---|
-| `PORT` | `8899` | 监听端口 |
-| `TZ` | `Asia/Shanghai` | 容器时区 |
-| `APP_TZ` | `Asia/Shanghai` | 自然日切分使用的时区 |
-| `AUTH_TOKEN` | 空 | 设置后启用访问口令 |
-| `DATA_DIR` | `./data` | 数据库目录 |
-| `DB_PATH` | `./data/app.db` | 数据库文件路径 |
-| `LOG_DIR` | `./logs` | 日志目录 |
-| `LOG_LEVEL` | `INFO` | 日志级别 |
-| `MAX_CHART_POINTS` | `400` | 图表最大点数，超出自动聚合 |
-| `MAX_IMPORT_ROWS` | `10000` | 单次导入行数上限 |
+| 变量                 | 默认值             | 说明            |
+| ------------------ | --------------- | ------------- |
+| `PORT`             | `8899`          | 监听端口          |
+| `TZ`               | `Asia/Shanghai` | 容器时区          |
+| `APP_TZ`           | `Asia/Shanghai` | 自然日切分使用的时区    |
+| `AUTH_TOKEN`       | 空               | 设置后启用访问口令     |
+| `DATA_DIR`         | `./data`        | 数据库目录         |
+| `DB_PATH`          | `./data/app.db` | 数据库文件路径       |
+| `LOG_DIR`          | `./logs`        | 日志目录          |
+| `LOG_LEVEL`        | `INFO`          | 日志级别          |
+| `MAX_CHART_POINTS` | `400`           | 图表最大点数，超出自动聚合 |
+| `MAX_IMPORT_ROWS`  | `10000`         | 单次导入行数上限      |
 
----
+***
 
 ## API
 
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| GET | `/api/health` | 健康检查（免鉴权），返回数据库体积与记录数 |
-| GET | `/api/auth-status` | 是否需要访问口令（免鉴权） |
-| GET | `/api/stats?range=` | 区间统计摘要 |
-| GET | `/api/daily-costs?range=` | 每日费用序列（自动降采样，返回 `granularity`） |
-| GET | `/api/day-detail?date=` | 某一天的区间切片与原始记录 |
-| GET | `/api/monthly-costs?months=` | 月度汇总 |
-| GET | `/api/records?limit=&offset=` | 记录分页（含区间消耗信息） |
-| POST | `/api/records` | 新增记录 |
-| PUT | `/api/records/<id>` | 修改记录 |
-| DELETE | `/api/records/<id>` | 删除记录 |
-| POST | `/api/records/clear` | 清空全部记录 |
-| POST | `/api/records/purge` | 清理指定日期之前的记录，`{"before": "YYYY-MM-DD"}` |
-| POST | `/api/records/sample` | 载入示例数据（仅空库可用） |
-| GET | `/api/export.csv` | 导出 CSV（复制导入文本也使用此接口） |
-| POST | `/api/import` | 导入，`{"csv": "...", "conflict": "skip\|overwrite"}` |
-| GET/PUT | `/api/config` | 读取 / 修改参数 |
+| 方法      | 路径                            | 说明                                                 |
+| ------- | ----------------------------- | -------------------------------------------------- |
+| GET     | `/api/health`                 | 健康检查（免鉴权），返回数据库体积与记录数                              |
+| GET     | `/api/auth-status`            | 是否需要访问口令（免鉴权）                                      |
+| GET     | `/api/stats?range=`           | 区间统计摘要                                             |
+| GET     | `/api/daily-costs?range=`     | 每日费用序列（自动降采样，返回 `granularity`）                     |
+| GET     | `/api/day-detail?date=`       | 某一天的区间切片与原始记录                                      |
+| GET     | `/api/monthly-costs?months=`  | 月度汇总                                               |
+| GET     | `/api/records?limit=&offset=` | 记录分页（含区间消耗信息）                                      |
+| POST    | `/api/records`                | 新增记录                                               |
+| PUT     | `/api/records/<id>`           | 修改记录                                               |
+| DELETE  | `/api/records/<id>`           | 删除记录                                               |
+| POST    | `/api/records/clear`          | 清空全部记录                                             |
+| POST    | `/api/records/purge`          | 清理指定日期之前的记录，`{"before": "YYYY-MM-DD"}`             |
+| POST    | `/api/records/sample`         | 载入示例数据（仅空库可用）                                      |
+| GET     | `/api/export.csv`             | 导出 CSV（复制导入文本也使用此接口）                               |
+| POST    | `/api/import`                 | 导入，`{"csv": "...", "conflict": "skip\|overwrite"}` |
+| GET/PUT | `/api/config`                 | 读取 / 修改参数                                          |
 
 `range` 取值：`7d` / `30d` / `90d` / `365d` / `month` / `all`。
 除 `month`（当前自然月）外，区间以**最后一条记录的日期**为终点向前推。
 
----
+***
 
 ## 实现说明
 
@@ -150,7 +150,7 @@ monthly_cost(month, cost, days, records, updated_at)   -- 月度汇总，永不�
 响应层限制图表最多 400 点（超出按周 / 月聚合）、列表 `limit` ≤ 500、导入 ≤ 10000 行。
 原始记录默认永久保留（燃气数据稀疏，约 12 条/年，几十年也只有几百 KB），也可配置保留天数定期清理。
 
----
+***
 
 ## 目录结构
 
