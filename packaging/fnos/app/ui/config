@@ -3,7 +3,7 @@
         "fn-gas-fee.Application": {
             "title": "燃气费记录",
             "icon": "images/icon_{0}.png",
-            "type": "url",
+            "type": "iframe",
             "protocol": "http",
             "port": "${wizard_app_port}",
             "url": "/",
