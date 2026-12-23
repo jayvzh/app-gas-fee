@@ -1,0 +1,29 @@
+#!/bin/bash
+# 卸载完成：根据卸载向导中的用户选择保留或删除持久化数据。
+
+log() {
+    printf '[fn-gas-fee] %s\n' "$*"
+}
+
+fail() {
+    log "错误: $*"
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+        printf '%s\n' "$*" >"${TRIM_TEMP_LOGFILE}"
+    fi
+    exit 1
+}
+
+if [ "${wizard_data_action:-keep}" = "delete" ]; then
+    log "正在删除应用数据（数据库、日志与配置）..."
+    if [ -n "${TRIM_PKGVAR:-}" ] && [ -d "${TRIM_PKGVAR}" ]; then
+        rm -rf -- "${TRIM_PKGVAR:?}" || fail "删除应用数据失败，请检查目录权限。"
+    fi
+    if [ -n "${TRIM_PKGHOME:-}" ] && [ -d "${TRIM_PKGHOME}" ]; then
+        rm -rf -- "${TRIM_PKGHOME:?}" || fail "删除应用主目录失败，请检查目录权限。"
+    fi
+    log "应用数据已删除。"
+else
+    log "已保留应用数据，重新安装后可继续使用。"
+fi
+
+exit 0

@@ -1,0 +1,21 @@
+#!/bin/bash
+# 安装完成：准备 SQLite 数据目录与日志目录，容器由应用中心启动。
+
+log() {
+    printf '[fn-gas-fee] %s\n' "$*"
+}
+
+fail() {
+    log "错误: $*"
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+        printf '%s\n' "$*" >"${TRIM_TEMP_LOGFILE}"
+    fi
+    exit 1
+}
+
+[ -n "${TRIM_PKGVAR:-}" ] || fail "缺少 TRIM_PKGVAR 环境变量，无法创建应用数据目录。"
+
+mkdir -p "${TRIM_PKGVAR}/data" "${TRIM_PKGVAR}/logs" || fail "无法创建应用数据目录。"
+
+log "应用数据目录已就绪：${TRIM_PKGVAR}/data"
+exit 0

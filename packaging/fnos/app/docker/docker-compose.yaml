@@ -1,0 +1,25 @@
+services:
+  gas-fee:
+    image: jayvzh/gas-fee:latest
+    container_name: fn-gas-fee
+    restart: unless-stopped
+    ports:
+      - "${wizard_app_port:-8899}:8899"
+    volumes:
+      - ${TRIM_PKGVAR}/data:/app/data
+      - ${TRIM_PKGVAR}/logs:/app/logs
+    environment:
+      - TZ=${wizard_app_tz:-Asia/Shanghai}
+      - APP_TZ=${wizard_app_tz:-Asia/Shanghai}
+      - AUTH_TOKEN=${wizard_auth_token:-}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8899/api/health')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

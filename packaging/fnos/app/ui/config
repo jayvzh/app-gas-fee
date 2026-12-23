@@ -1,0 +1,13 @@
+{
+    ".url": {
+        "fn-gas-fee.Application": {
+            "title": "燃气费用统计",
+            "icon": "images/icon_{0}.png",
+            "type": "url",
+            "protocol": "http",
+            "port": "${wizard_app_port}",
+            "url": "/",
+            "allUsers": false
+        }
+    }
+}
