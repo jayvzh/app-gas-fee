@@ -1,6 +1,6 @@
 appname               = fn-gas-fee
 version               = 1.0.1
-display_name          = 燃气费用统计
+display_name          = 燃气费记录
 desc                  = 自托管的家庭燃气费用统计工具。录入燃气表余额与充值金额，自动按自然日切分并精确分摊每日消耗，通过 Web 界面查看图表、管理记录与导入导出数据。
 platform              = all
 os_min_version        = 1.1.8

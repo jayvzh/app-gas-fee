@@ -1,13 +1,13 @@
 [
     {
-        "stepTitle": "燃气费用统计 - 基础配置",
+        "stepTitle": "燃气费记录 - 基础配置",
         "items": [
             {
                 "type": "text",
                 "field": "wizard_app_port",
                 "label": "访问端口",
                 "initValue": "8899",
-                "helpText": "燃气费用统计 Web 界面的访问端口（宿主机端口，映射到容器内 8899）。如端口被占用可修改为 9000 等其他端口。",
+                "helpText": "燃气费记录 Web 界面的访问端口（宿主机端口，映射到容器内 8899）。如端口被占用可修改为 9000 等其他端口。",
                 "rules": [
                     {
                         "required": true,
