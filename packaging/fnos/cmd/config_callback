@@ -43,6 +43,11 @@ fi
 [ -n "${TRIM_PKGVAR:-}" ] || fail "缺少 TRIM_PKGVAR 环境变量，无法应用新配置。"
 [ -f "${COMPOSE_FILE}" ] || fail "未找到 compose 配置文件，请尝试重新安装应用。"
 mkdir -p "${TRIM_PKGVAR}/data" "${TRIM_PKGVAR}/logs" || fail "无法创建应用数据目录。"
+if command -v setfacl >/dev/null 2>&1; then
+    APP_USER="${TRIM_USERNAME:-docker-fn-gas-fee}"
+    setfacl -m "u:${APP_USER}:rwx" -d -m "u:${APP_USER}:rwx" \
+        "${TRIM_PKGVAR}/data" "${TRIM_PKGVAR}/logs" 2>/dev/null || true
+fi
 
 if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
     fail "未找到可用的 docker compose 环境，新配置未能应用。"

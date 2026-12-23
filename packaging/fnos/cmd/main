@@ -50,6 +50,12 @@ ensure_dirs() {
         fail "无法创建应用数据目录。"
         return 1
     }
+    if command -v setfacl >/dev/null 2>&1; then
+        local app_user="${TRIM_USERNAME:-docker-fn-gas-fee}"
+        setfacl -m "u:${app_user}:rwx" -d -m "u:${app_user}:rwx" \
+            "${TRIM_PKGVAR}/data" "${TRIM_PKGVAR}/logs" 2>/dev/null || true
+    fi
+    return 0
 }
 
 container_id() {

@@ -15,7 +15,16 @@ fail() {
 
 [ -n "${TRIM_PKGVAR:-}" ] || fail "缺少 TRIM_PKGVAR 环境变量，无法创建应用数据目录。"
 
-mkdir -p "${TRIM_PKGVAR}/data" "${TRIM_PKGVAR}/logs" || fail "无法创建应用数据目录。"
+DATA_DIR="${TRIM_PKGVAR}/data"
+LOG_DIR="${TRIM_PKGVAR}/logs"
+mkdir -p "${DATA_DIR}" "${LOG_DIR}" || fail "无法创建应用数据目录。"
 
-log "应用数据目录已就绪：${TRIM_PKGVAR}/data"
+# 容器内应用用户（uid 100）启动时会 chown 挂载目录；通过 ACL 保留包用户读写权限，
+# 确保应用中心脚本、备份恢复和卸载清理都能访问数据目录。
+if command -v setfacl >/dev/null 2>&1; then
+    APP_USER="${TRIM_USERNAME:-docker-fn-gas-fee}"
+    setfacl -m "u:${APP_USER}:rwx" -d -m "u:${APP_USER}:rwx" "${DATA_DIR}" "${LOG_DIR}" 2>/dev/null || true
+fi
+
+log "应用数据目录已就绪：${DATA_DIR}"
 exit 0

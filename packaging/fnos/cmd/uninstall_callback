@@ -10,16 +10,52 @@ fail() {
     if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
         printf '%s\n' "$*" >"${TRIM_TEMP_LOGFILE}"
     fi
-    exit 1
+}
+
+remove_contents() {
+    local dir="$1"
+    [ -d "${dir}" ] || return 0
+    rm -rf -- "${dir}"/* "${dir}"/.[!.]* "${dir}"/..?* 2>/dev/null || true
+    [ -z "$(ls -A "${dir}" 2>/dev/null)" ]
+}
+
+remove_data_dir() {
+    local dir="$1"
+    [ -n "${dir}" ] || return 0
+    [ -d "${dir}" ] || return 0
+
+    if remove_contents "${dir}"; then
+        return 0
+    fi
+
+    # 容器内应用用户可能改写了挂载目录属主，必要时用同一镜像以 root 清理。
+    if [ "${dir}" = "${TRIM_PKGVAR:-}" ] &&
+        command -v docker >/dev/null 2>&1 &&
+        docker image inspect jayvzh/gas-fee:latest >/dev/null 2>&1; then
+        log "直接清理受限，改用容器清理应用数据..."
+        docker run --rm --network none \
+            -v "${dir}:/fn-gas-fee-var" \
+            --entrypoint /bin/sh jayvzh/gas-fee:latest \
+            -c 'rm -rf /fn-gas-fee-var/* /fn-gas-fee-var/.[!.]* /fn-gas-fee-var/..?* 2>/dev/null || true' >/dev/null 2>&1 || true
+        if [ -z "$(ls -A "${dir}" 2>/dev/null)" ]; then
+            return 0
+        fi
+    fi
+
+    fail "删除应用数据失败，请检查目录权限：${dir}"
+    return 1
 }
 
 if [ "${wizard_data_action:-keep}" = "delete" ]; then
     log "正在删除应用数据（数据库、日志与配置）..."
-    if [ -n "${TRIM_PKGVAR:-}" ] && [ -d "${TRIM_PKGVAR}" ]; then
-        rm -rf -- "${TRIM_PKGVAR:?}" || fail "删除应用数据失败，请检查目录权限。"
+    if [ -n "${TRIM_PKGVAR:-}" ]; then
+        remove_data_dir "${TRIM_PKGVAR}" || exit 1
     fi
     if [ -n "${TRIM_PKGHOME:-}" ] && [ -d "${TRIM_PKGHOME}" ]; then
-        rm -rf -- "${TRIM_PKGHOME:?}" || fail "删除应用主目录失败，请检查目录权限。"
+        if ! remove_contents "${TRIM_PKGHOME}"; then
+            fail "删除应用主目录失败，请检查目录权限。"
+            exit 1
+        fi
     fi
     log "应用数据已删除。"
 else

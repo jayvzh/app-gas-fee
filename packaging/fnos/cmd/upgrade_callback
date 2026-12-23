@@ -16,6 +16,11 @@ fail() {
 [ -n "${TRIM_PKGVAR:-}" ] || fail "缺少 TRIM_PKGVAR 环境变量，无法保留应用数据。"
 
 mkdir -p "${TRIM_PKGVAR}/data" "${TRIM_PKGVAR}/logs" || fail "无法创建应用数据目录。"
+if command -v setfacl >/dev/null 2>&1; then
+    APP_USER="${TRIM_USERNAME:-docker-fn-gas-fee}"
+    setfacl -m "u:${APP_USER}:rwx" -d -m "u:${APP_USER}:rwx" \
+        "${TRIM_PKGVAR}/data" "${TRIM_PKGVAR}/logs" 2>/dev/null || true
+fi
 
 log "升级完成，应用数据已保留。"
 exit 0

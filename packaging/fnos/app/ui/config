@@ -7,7 +7,7 @@
             "protocol": "http",
             "port": "${wizard_app_port}",
             "url": "/",
-            "allUsers": false
+            "allUsers": true
         }
     }
 }

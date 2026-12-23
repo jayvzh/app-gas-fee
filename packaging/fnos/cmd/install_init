@@ -1,5 +1,6 @@
 #!/bin/bash
-# 安装前检查：确认 Docker 环境可用、向导参数合法，并创建持久化目录。
+# 安装前检查：确认 Docker 环境可用、向导参数合法。
+# 持久化目录由应用中心在安装阶段创建，这里不提前 mkdir，避免首次安装时父目录尚不可写。
 
 log() {
     printf '[fn-gas-fee] %s\n' "$*"
@@ -38,8 +39,6 @@ TOKEN_VALUE="${wizard_auth_token:-}"
 if [ "${#TOKEN_VALUE}" -gt 256 ]; then
     fail "访问口令过长，最多 256 个字符。"
 fi
-
-mkdir -p "${TRIM_PKGVAR}/data" "${TRIM_PKGVAR}/logs" || fail "无法创建应用数据目录。"
 
 log "安装前检查通过：端口=${PORT_NUM}，时区=${TZ_VALUE}"
 exit 0
